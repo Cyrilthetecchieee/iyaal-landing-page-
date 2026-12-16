@@ -18,7 +18,7 @@
       window.addEventListener('scroll', updateHeaderScroll, { passive: true });
 
       if ('IntersectionObserver' in window && navLinks.length) {
-        var sectionIds = ['start', 'features', 'resources', 'pricing', 'help'];
+        var sectionIds = ['start', 'services', 'features', 'resources', 'pricing', 'help'];
         var sectionObserver = new IntersectionObserver(
           function (entries) {
             entries.forEach(function (entry) {
@@ -42,6 +42,241 @@
           if (el) sectionObserver.observe(el);
         });
       }
+
+      /* =======================================================================
+         4.5 OPEN-SOURCE SERVICE CATALOG
+         ======================================================================= */
+      var hostingData = window.IYAAL_HOSTING_DATA;
+      var servicesGrid = document.getElementById('servicesGrid');
+      var servicesEmpty = document.getElementById('servicesEmpty');
+      var serviceSearch = document.getElementById('serviceSearch');
+      var serviceFilters = document.getElementById('serviceFilters');
+      var activeServiceCategory = 'All';
+
+      function renderServices() {
+        if (!hostingData || !servicesGrid) return;
+        var query = serviceSearch ? serviceSearch.value.trim().toLowerCase() : '';
+        var visible = hostingData.services.filter(function (service) {
+          var categoryMatch = activeServiceCategory === 'All' || service.category === activeServiceCategory;
+          var queryMatch = !query ||
+            service.name.toLowerCase().indexOf(query) !== -1 ||
+            service.category.toLowerCase().indexOf(query) !== -1 ||
+            service.description.toLowerCase().indexOf(query) !== -1;
+          return categoryMatch && queryMatch;
+        });
+
+        servicesGrid.textContent = '';
+        visible.forEach(function (service) {
+          var card = document.createElement('article');
+          card.className = 'service-card';
+          card.setAttribute('data-compose', 'up');
+          card.setAttribute('data-compose-order', '1');
+
+          var top = document.createElement('div');
+          top.className = 'service-card-top';
+          var category = document.createElement('span');
+          category.className = 'service-category';
+          category.textContent = service.category;
+          var status = document.createElement('span');
+          status.className = 'service-status';
+          status.innerHTML = '<span class="service-status-dot" aria-hidden="true"></span><span>' + service.status + '</span>';
+          top.appendChild(category);
+          top.appendChild(status);
+
+          var title = document.createElement('h3');
+          title.className = 'service-name';
+          title.textContent = service.name;
+          var desc = document.createElement('p');
+          desc.className = 'service-desc';
+          desc.textContent = service.description;
+          var price = document.createElement('p');
+          price.className = 'service-price';
+          price.textContent = 'TODO: $' + service.priceMonthly + ' / month';
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'service-deploy';
+          button.textContent = 'Deploy — Demo';
+          button.setAttribute('data-service-id', service.id);
+
+          card.appendChild(top);
+          card.appendChild(title);
+          card.appendChild(desc);
+          card.appendChild(price);
+          card.appendChild(button);
+          servicesGrid.appendChild(card);
+        });
+
+        if (servicesEmpty) servicesEmpty.hidden = visible.length !== 0;
+      }
+
+      function syncSceneActiveNode(index) {
+        if (window.__iyaalScene && typeof window.__iyaalScene.setActiveNode === 'function') {
+          window.__iyaalScene.setActiveNode(index);
+        }
+      }
+
+      if (hostingData && serviceFilters) {
+        var categories = ['All'].concat(hostingData.services.map(function (service) {
+          return service.category;
+        }).filter(function (category, index, list) {
+          return list.indexOf(category) === index;
+        }));
+
+        categories.forEach(function (category, catIdx) {
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'service-filter' + (category === 'All' ? ' active' : '');
+          button.textContent = category;
+          button.setAttribute('aria-pressed', category === 'All' ? 'true' : 'false');
+          button.addEventListener('click', function () {
+            activeServiceCategory = category;
+            serviceFilters.querySelectorAll('.service-filter').forEach(function (filter) {
+              var active = filter === button;
+              filter.classList.toggle('active', active);
+              filter.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+            renderServices();
+            syncSceneActiveNode(catIdx);
+          });
+          serviceFilters.appendChild(button);
+        });
+      }
+
+      if (servicesGrid) {
+        servicesGrid.addEventListener('click', function (event) {
+          var button = event.target.closest('.service-deploy');
+          if (!button) return;
+          var serviceId = button.getAttribute('data-service-id');
+          var deployService = document.getElementById('deployService');
+          if (deployService && serviceId) {
+            deployService.value = serviceId;
+          }
+          if (hostingData && serviceId) {
+            var svcIdx = hostingData.services.findIndex(function (s) { return s.id === serviceId; });
+            if (svcIdx >= 0) syncSceneActiveNode(svcIdx);
+          }
+          var workspace = document.querySelector('[aria-labelledby="workspace-heading"]');
+          if (workspace) {
+            workspace.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+          }
+        });
+      }
+
+      if (serviceSearch) {
+        serviceSearch.addEventListener('input', renderServices);
+      }
+
+      renderServices();
+
+      /* =======================================================================
+         4.6 HOSTING DEPLOY DEMO
+         ======================================================================= */
+      var deployForm = document.getElementById('deployForm');
+      var deployService = document.getElementById('deployService');
+      var deployRegion = document.getElementById('deployRegion');
+      var deploySize = document.getElementById('deploySize');
+      var deployRun = document.getElementById('deployRun');
+      var deployStatus = document.getElementById('deployStatus');
+      var deployLog = document.getElementById('deployLog');
+
+      function populateDeploySelect(select, options, labelKey) {
+        if (!select || !hostingData) return;
+        select.textContent = '';
+        options.forEach(function (option) {
+          var item = document.createElement('option');
+          item.value = option.id;
+          item.textContent = option[labelKey] || option.name;
+          select.appendChild(item);
+        });
+      }
+
+      if (hostingData) {
+        populateDeploySelect(deployService, hostingData.services, 'name');
+        populateDeploySelect(deployRegion, hostingData.regions, 'name');
+        populateDeploySelect(deploySize, hostingData.sizes, 'name');
+      }
+
+      if (deployService) {
+        deployService.addEventListener('change', function () {
+          syncSceneActiveNode(Math.max(0, deployService.selectedIndex));
+        });
+      }
+      if (deployRegion) {
+        deployRegion.addEventListener('change', function () {
+          syncSceneActiveNode(Math.max(0, deployService ? deployService.selectedIndex : 0) + Math.max(0, deployRegion.selectedIndex) + 1);
+        });
+      }
+      if (deploySize) {
+        deploySize.addEventListener('change', function () {
+          syncSceneActiveNode(Math.max(0, deployService ? deployService.selectedIndex : 0) + Math.max(0, deploySize.selectedIndex) + 2);
+        });
+      }
+
+      if (deployForm) {
+        deployForm.addEventListener('submit', function (event) {
+          event.preventDefault();
+          if (!hostingData) return;
+          syncSceneActiveNode(Math.max(0, deployService ? deployService.selectedIndex : 0));
+
+          var service = hostingData.services.find(function (item) {
+            return item.id === deployService.value;
+          });
+          var region = hostingData.regions.find(function (item) {
+            return item.id === deployRegion.value;
+          });
+          var size = hostingData.sizes.find(function (item) {
+            return item.id === deploySize.value;
+          });
+
+          var lines = [
+            'Demo: preparing ' + (service ? service.name : 'service'),
+            'Region: ' + (region ? region.name : 'TODO'),
+            'Size: ' + (size ? size.name : 'TODO'),
+            'No real infrastructure will be created.'
+          ];
+
+          deployRun.disabled = true;
+          deployStatus.textContent = 'Starting';
+          deployLog.textContent = '';
+          var index = 0;
+
+          function playNextLine() {
+            if (index < lines.length) {
+              deployLog.textContent += (deployLog.textContent ? '\n' : '') + lines[index];
+              index += 1;
+              window.setTimeout(playNextLine, reducedMotion ? 0 : 520);
+            } else {
+              deployStatus.textContent = 'Running';
+              deployRun.disabled = false;
+            }
+          }
+
+          playNextLine();
+        });
+      }
+
+      var costSize = document.getElementById('costSize');
+      var costHours = document.getElementById('costHours');
+      var costTotal = document.getElementById('costTotal');
+
+      if (hostingData) {
+        populateDeploySelect(costSize, hostingData.sizes, 'name');
+      }
+
+      function updateCostEstimate() {
+        if (!hostingData || !costSize || !costHours || !costTotal) return;
+        var size = hostingData.sizes.find(function (item) {
+          return item.id === costSize.value;
+        });
+        var hours = Number(costHours.value);
+        var monthly = size ? size.priceMonthly : 0;
+        var estimate = monthly * (hours / 720);
+        costTotal.textContent = 'TODO: $' + estimate.toFixed(2) + ' / ' + hours + ' hours';
+      }
+
+      if (costSize) costSize.addEventListener('change', updateCostEstimate);
+      if (costHours) costHours.addEventListener('input', updateCostEstimate);
+      updateCostEstimate();
 
       /* =======================================================================
          5. MOBILE BURGER DROPDOWN MENU
@@ -239,10 +474,10 @@
       var modalLastFocus = null;
 
       var demoSteps = [
-        '<strong>Adaptive Router:</strong> Classifies incoming prompt intent and routes to the Reasoning tier in 42ms while keeping Project files grounded in context.',
-        '<strong>Agent Orchestration:</strong> Spawns parallel coding and verification subagents in isolated worktrees with human-in-the-loop checkpoints.',
-        '<strong>Scoped MCP Execution:</strong> Queries live Postgres metrics and updates Linear issues through zero-trust read/write MCP permissions.',
-        '<strong>Verified Artifact:</strong> Streams a runnable diff, citation trail, and live preview directly into your shared team Project.'
+        '<strong>Hosting Demo:</strong> Choose an open-source service and review its sample configuration.',
+        '<strong>Region:</strong> Select a placeholder region for the front-end deployment example.',
+        '<strong>Size:</strong> Compare placeholder resource sizes and a clearly labeled estimate.',
+        '<strong>Deployment Log:</strong> Watch a short sample log finish at Running; no infrastructure is created.'
       ];
 
       function setDemoStep(idx) {
@@ -263,15 +498,15 @@
       var modalCopy = {
         start: {
           eyebrow: 'Get Started',
-          title: 'Launch IYAAL AI Free',
-          desc: 'Create your unified workspace with adaptive multi-model routing, persistent Projects, and MCP tool integrations.',
-          cta: 'Start Free Workspace'
+          title: 'Explore IYAAL Hosting',
+          desc: 'Browse the service catalog and try a front-end hosting demo. No account or deployment is created.',
+          cta: 'Explore Hosting Demo'
         },
         pro: {
-          eyebrow: 'Pro Team Trial',
-          title: 'Start Your 14-Day Team Trial',
-          desc: 'Unlock unlimited Projects, autonomous agent swarms, deep research, and custom private MCP servers for your team.',
-          cta: 'Activate Team Trial'
+          eyebrow: 'Team Demo',
+          title: 'Explore the Team Hosting Demo',
+          desc: 'Review a sample team configuration and multiple placeholder deployments.',
+          cta: 'Explore Team Demo'
         },
         demo: {
           eyebrow: 'Interactive Walkthrough',
@@ -287,10 +522,10 @@
           cta: 'Send Sign-In Link'
         },
         features: {
-          eyebrow: 'Adaptive Ecosystem',
-          title: 'Unified AI Capabilities',
-          desc: 'Chat, Agents, Deep Research, Projects, Knowledge, Code, and MCP servers unified in a single adaptive layer.',
-          cta: 'Explore Early Access'
+          eyebrow: 'Hosting Essentials',
+          title: 'Open-source Hosting Features',
+          desc: 'Explore containers, storage, backups, private network settings and deployment status samples.',
+          cta: 'View Service Catalog'
         },
         resources: {
           eyebrow: 'Documentation & Guides',

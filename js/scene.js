@@ -82,7 +82,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
   // x = (svgX - 115) * SVG_UNIT, y = (115 - svgY) * SVG_UNIT
   const SVG_UNIT = 0.0115;
   const EXTRUDE_DEPTH = 9 * SVG_UNIT;
-  const BEVEL_THICKNESS = 1.4 * SVG_UNIT;
+  const BEVEL_THICKNESS = 1.15 * SVG_UNIT;
   const BEVEL_SIZE = 0.65 * SVG_UNIT;
   const FRONT_Z = EXTRUDE_DEPTH / 2 + BEVEL_THICKNESS;
 
@@ -91,7 +91,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     bevelEnabled: true,
     bevelThickness: BEVEL_THICKNESS,
     bevelSize: BEVEL_SIZE,
-    bevelSegments: 4,
+    bevelSegments: 2,
     curveSegments: 1,
   };
 
@@ -165,6 +165,85 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     [49, 3],
   ]);
 
+  // Crisp bevel edge geometries & soft inner-layer shading gradient between upper/lower blades
+  const chevronEdgeGeo = new THREE.EdgesGeometry(chevronGeo, 26);
+  const upperWhiteEdgeGeo = new THREE.EdgesGeometry(upperWhiteGeo, 26);
+  const upperVioletEdgeGeo = new THREE.EdgesGeometry(upperVioletGeo, 26);
+  const lowerWhiteEdgeGeo = new THREE.EdgesGeometry(lowerWhiteGeo, 26);
+  const lowerVioletEdgeGeo = new THREE.EdgesGeometry(lowerVioletGeo, 26);
+
+  function makeInnerLayerShadeGeo() {
+    // Soft gradient shadow along the recessed lower blade edge facing the upper blade layer
+    const innerColor = [0.035, 0.02, 0.09];
+    const outerColor = [0.035, 0.02, 0.09];
+    const positions = [];
+    const colors = [];
+    const indices = [];
+
+    function pushGradientQuad(a, b, c, d, alphaInner) {
+      const base = positions.length / 3;
+      const pts = [a, b, c, d];
+      const alphas = [alphaInner, alphaInner, 0, 0];
+      for (let i = 0; i < 4; i += 1) {
+        positions.push(pts[i][0] * SVG_UNIT, pts[i][1] * SVG_UNIT, FRONT_Z + 0.0008);
+        const col = alphas[i] > 0 ? innerColor : outerColor;
+        colors.push(col[0], col[1], col[2], alphas[i]);
+      }
+      indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+
+    // Violet lower segment inner edge -> mid fade
+    pushGradientQuad(
+      [17, 3],
+      [40.35, 26.35],
+      [59.55, 26.35],
+      [36.2, 3],
+      0.95
+    );
+    // White lower segment inner edge -> mid fade (subtler so white tip stays crisp)
+    pushGradientQuad(
+      [41.65, 27.65],
+      [65, 51],
+      [82.6, 51],
+      [59.25, 27.65],
+      0.55
+    );
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
+    geo.setIndex(indices);
+    return geo;
+  }
+
+  const innerLayerShadeGeo = makeInnerLayerShadeGeo();
+
+  // Slow radial violet pulse uniform (travels centre -> arm tips every 5s)
+  const pulseUniforms = {
+    uPulseRadius: { value: -1.0 },
+    uPulseIntensity: { value: 0.0 },
+  };
+
+  function attachArmPulseShader(mat, cacheKey, strength) {
+    mat.customProgramCacheKey = () => cacheKey;
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uPulseRadius = pulseUniforms.uPulseRadius;
+      shader.uniforms.uPulseIntensity = pulseUniforms.uPulseIntensity;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying float vArmRadius;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvArmRadius = length(position.xy);');
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          '#include <common>\nuniform float uPulseRadius;\nuniform float uPulseIntensity;\nvarying float vArmRadius;'
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>\nfloat pulseDist = abs(vArmRadius - uPulseRadius);\nfloat pulseBand = exp(-pow(pulseDist / 0.14, 2.0)) * uPulseIntensity * ${strength.toFixed(2)};\ntotalEmissiveRadiance += vec3(0.54, 0.34, 0.98) * pulseBand;`
+        );
+    };
+  }
+
   // Satin physical materials with clearcoat so bevels catch studio sheen while front faces match the logo PNG
   const baseWhiteMat = new THREE.MeshPhysicalMaterial({
     color: 0xf4f3f8,
@@ -219,6 +298,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
   const swayGroup = new THREE.Group();
   const chevronsGroup = new THREE.Group();
   const armsGroup = new THREE.Group();
+  const connectionsGroup = new THREE.Group();
 
   const contactShadowMat = new THREE.MeshBasicMaterial({
     map: createContactShadowTexture(),
@@ -235,6 +315,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
   stageGroup.add(contactShadowMesh);
   stageGroup.add(leanGroup);
   leanGroup.add(swayGroup);
+  swayGroup.add(connectionsGroup);
   swayGroup.add(chevronsGroup);
   swayGroup.add(armsGroup);
 
@@ -252,8 +333,15 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
     const body = new THREE.Group();
     const whiteMat = baseWhiteMat.clone();
+    const edgeMat = new THREE.LineBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.32,
+      depthWrite: false,
+    });
     const mesh = new THREE.Mesh(chevronGeo, whiteMat);
-    body.add(mesh);
+    const edgeLines = new THREE.LineSegments(chevronEdgeGeo, edgeMat);
+    body.add(mesh, edgeLines);
     slot.add(body);
     chevronsGroup.add(slot);
 
@@ -262,6 +350,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
       index,
       slot,
       body,
+      baseZ: 0.01,
       axisX: 0,
       axisY: 1,
       startOffset: 1.15,
@@ -270,6 +359,9 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
       whiteMat,
       violetMat: null,
       highlightMat: null,
+      whiteEdgeMat: edgeMat,
+      violetEdgeMat: null,
+      shadeMat: null,
     };
     chevrons.push(piece);
     pieces.push(piece);
@@ -282,10 +374,25 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     armSlot.rotation.z = angle;
     armsGroup.add(armSlot);
 
-    function createBlade(kind, whiteGeo, violetGeo, hiGeo, hiOpacity, startOffset, delay, duration) {
+    function createBlade(kind, whiteGeo, violetGeo, hiGeo, whiteEdgeGeo, violetEdgeGeo, hiOpacity, startOffset, delay, duration) {
       const body = new THREE.Group();
       const whiteMat = baseWhiteMat.clone();
       const violetMat = baseVioletMat.clone();
+      attachArmPulseShader(whiteMat, 'arm-pulse-white', 0.4);
+      attachArmPulseShader(violetMat, 'arm-pulse-violet', 1.15);
+
+      const whiteEdgeMat = new THREE.LineBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.32,
+        depthWrite: false,
+      });
+      const violetEdgeMat = new THREE.LineBasicMaterial({
+        color: 0xd6c7ff,
+        transparent: true,
+        opacity: 0.44,
+        depthWrite: false,
+      });
       const highlightMat = new THREE.MeshBasicMaterial({
         color: 0xb9a0fa,
         transparent: true,
@@ -297,10 +404,29 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
       const whiteMesh = new THREE.Mesh(whiteGeo, whiteMat);
       const violetMesh = new THREE.Mesh(violetGeo, violetMat);
+      const whiteEdge = new THREE.LineSegments(whiteEdgeGeo, whiteEdgeMat);
+      const violetEdge = new THREE.LineSegments(violetEdgeGeo, violetEdgeMat);
       const hiMesh = new THREE.Mesh(hiGeo, highlightMat);
       hiMesh.renderOrder = 2;
 
-      body.add(whiteMesh, violetMesh, hiMesh);
+      let shadeMat = null;
+      if (kind === 'lower') {
+        shadeMat = new THREE.MeshBasicMaterial({
+          color: 0xffffff,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.34,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -0.5,
+          polygonOffsetUnits: -0.5,
+        });
+        const shadeMesh = new THREE.Mesh(innerLayerShadeGeo, shadeMat);
+        shadeMesh.renderOrder = 1;
+        body.add(shadeMesh);
+      }
+
+      body.add(whiteMesh, violetMesh, whiteEdge, violetEdge, hiMesh);
       armSlot.add(body);
 
       const piece = {
@@ -310,6 +436,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
         armIndex: index,
         slot: armSlot,
         body,
+        baseZ: kind === 'lower' ? -0.024 : 0,
         axisX: DIAG,
         axisY: DIAG,
         startOffset,
@@ -318,6 +445,9 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
         whiteMat,
         violetMat,
         highlightMat,
+        whiteEdgeMat,
+        violetEdgeMat,
+        shadeMat,
         baseHiOpacity: hiOpacity,
       };
       pieces.push(piece);
@@ -325,11 +455,69 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     }
 
     // Inner/first blades land first (0.00s -> 0.82s), second blades next (0.22s -> 1.06s), chevrons last (0.48s -> 1.40s)
-    const upper = createBlade('upper', upperWhiteGeo, upperVioletGeo, upperHighlightGeo, 0.65, 1.05, 0.0, 0.82);
-    const lower = createBlade('lower', lowerWhiteGeo, lowerVioletGeo, lowerHighlightGeo, 0.45, 1.2, 0.22, 0.84);
+    const upper = createBlade('upper', upperWhiteGeo, upperVioletGeo, upperHighlightGeo, upperWhiteEdgeGeo, upperVioletEdgeGeo, 0.65, 1.05, 0.0, 0.82);
+    const lower = createBlade('lower', lowerWhiteGeo, lowerVioletGeo, lowerHighlightGeo, lowerWhiteEdgeGeo, lowerVioletEdgeGeo, 0.45, 1.2, 0.22, 0.84);
 
     arms.push({ key: armKeys[index], index, slot: armSlot, upper, lower });
   });
+
+  // Four thin connection lines to service nodes (shown in hosting sections) + active traveling dot
+  const CONNECTION_SIGNS = [
+    [1, 1],   // 0: NE
+    [1, -1],  // 1: SE
+    [-1, -1], // 2: SW
+    [-1, 1],  // 3: NW
+  ];
+  const nodeRingGeo = new THREE.RingGeometry(0.044, 0.068, 20);
+  const nodeCoreGeo = new THREE.CircleGeometry(0.025, 16);
+  const travelDotGeo = new THREE.CircleGeometry(0.042, 16);
+
+  const connectionNodes = CONNECTION_SIGNS.map(([sx, sy]) => {
+    const positions = new Float32Array([
+      sx * 0.84, sy * 0.84, -0.01,
+      sx * 1.18, sy * 1.18, -0.01,
+      sx * 1.72, sy * 1.18, -0.01,
+    ]);
+    const lineGeo = new THREE.BufferGeometry();
+    lineGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const lineMat = new THREE.LineBasicMaterial({
+      color: 0x8a5cf3,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    const line = new THREE.Line(lineGeo, lineMat);
+
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xb9a0fa,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    const coreMat = new THREE.MeshBasicMaterial({
+      color: 0x8a5cf3,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    const ring = new THREE.Mesh(nodeRingGeo, ringMat);
+    const core = new THREE.Mesh(nodeCoreGeo, coreMat);
+    ring.position.set(sx * 1.72, sy * 1.18, -0.008);
+    core.position.set(sx * 1.72, sy * 1.18, -0.006);
+
+    connectionsGroup.add(line, ring, core);
+    return { sx, sy, positions, lineGeo, lineMat, ringMat, coreMat };
+  });
+
+  const travelDotMat = new THREE.MeshBasicMaterial({
+    color: 0xf4f3f8,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+  });
+  const travelDotMesh = new THREE.Mesh(travelDotGeo, travelDotMat);
+  travelDotMesh.renderOrder = 3;
+  connectionsGroup.add(travelDotMesh);
 
   // Responsive layout & media queries
   const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -370,6 +558,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     chevronSpread: 0,
     dimFactor: 1,
     tabGlowStrength: 0,
+    connectionStrength: 0,
     biasX: 0,
     biasY: 0,
     scrollYaw: 0,
@@ -395,7 +584,12 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
   let lastTime = 0;
   let fallbackElapsed = 0;
   let idleElapsed = 0;
+  let pulseElapsed = 1.8; // Wait ~3s after hero assembly before first 5s pulse sweep
+  let dotElapsed = 0;
   let revealed = false;
+
+  const PULSE_PERIOD = 5.0;
+  const DOT_PERIOD = 2.2;
 
   function easeOutExpo(t) {
     return t >= 1 ? 1 : t <= 0 ? 0 : 1 - Math.pow(2, -10 * t);
@@ -405,18 +599,36 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     const w = window.innerWidth || 1;
     const h = window.innerHeight || 1;
     const aspect = w / Math.max(h, 1);
+    const isShortLandscape = h <= 520 && aspect > 1.2;
 
-    const heroScale = isPhone ? 0.68 : aspect < 1 ? 0.74 : 0.76;
-    const heroY = isPhone ? -1.96 : aspect < 1 ? -1.78 : -1.52;
+    const heroScale = isShortLandscape
+      ? 0.56
+      : isPhone
+        ? aspect < 0.62
+          ? 0.42
+          : 0.56
+        : aspect < 1
+          ? 0.7
+          : 0.76;
+    const heroX = isShortLandscape ? 1.95 : 0;
+    const heroY = isShortLandscape
+      ? -0.12
+      : isPhone
+        ? aspect < 0.62
+          ? -2.2
+          : -2.06
+        : aspect < 1
+          ? -1.68
+          : -1.52;
     const asideX = isPhone ? 0.85 : aspect < 0.9 ? 1.25 : 2.35;
 
     return {
-      heroX: 0,
+      heroX,
       heroY,
       heroScale,
       workspaceX: 0,
       workspaceY: isPhone ? 0.1 : 0.14,
-      workspaceScale: isPhone ? 0.78 : aspect < 1 ? 0.9 : 1.04,
+      workspaceScale: isPhone ? 0.64 : aspect < 1 ? 0.84 : 1.04,
       asideX,
       featuresY: 0.14,
       featuresScale: heroScale * 0.9,
@@ -424,7 +636,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
       hiddenScale: heroScale * 0.84,
       finalX: 0,
       finalY: 0.0,
-      finalScale: isPhone ? 0.74 : aspect < 1 ? 0.84 : 0.96,
+      finalScale: isPhone ? 0.62 : aspect < 1 ? 0.8 : 0.96,
     };
   }
 
@@ -441,6 +653,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
         storyTarget.chevronSpread = 0.34;
         storyTarget.dimFactor = 1.0;
         storyTarget.tabGlowStrength = 1.0;
+        storyTarget.connectionStrength = 1.0;
         storyTarget.biasX = isPhone ? 0 : bias.x;
         storyTarget.biasY = isPhone ? 0 : bias.y;
         storyTarget.scrollYaw = 0;
@@ -454,6 +667,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
         storyTarget.chevronSpread = 0.16;
         storyTarget.dimFactor = 0.36;
         storyTarget.tabGlowStrength = 0.15;
+        storyTarget.connectionStrength = 0.9;
         storyTarget.biasX = 0;
         storyTarget.biasY = 0;
         storyTarget.scrollYaw = 0;
@@ -467,6 +681,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
         storyTarget.chevronSpread = 0.1;
         storyTarget.dimFactor = 0.0;
         storyTarget.tabGlowStrength = 0.0;
+        storyTarget.connectionStrength = 0.0;
         storyTarget.biasX = 0;
         storyTarget.biasY = 0;
         storyTarget.scrollYaw = 0;
@@ -480,6 +695,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
         storyTarget.chevronSpread = 0.0;
         storyTarget.dimFactor = 1.0;
         storyTarget.tabGlowStrength = 0.0;
+        storyTarget.connectionStrength = 0.0;
         storyTarget.biasX = 0;
         storyTarget.biasY = 0;
         storyTarget.scrollYaw = 0;
@@ -494,6 +710,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
         storyTarget.chevronSpread = 0.0;
         storyTarget.dimFactor = 1.0;
         storyTarget.tabGlowStrength = 0.0;
+        storyTarget.connectionStrength = 0.0;
         storyTarget.biasX = 0;
         storyTarget.biasY = 0;
         storyTarget.scrollYaw = 0;
@@ -549,16 +766,26 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     contactShadowMesh.position.set(0, -1.42, -0.06);
     contactShadowMesh.scale.setScalar(1);
     contactShadowMat.opacity = 0.82;
+    pulseUniforms.uPulseIntensity.value = 0;
+    travelDotMat.opacity = 0;
+    connectionNodes.forEach((node) => {
+      node.lineMat.opacity = 0;
+      node.ringMat.opacity = 0;
+      node.coreMat.opacity = 0;
+    });
     pieces.forEach((piece) => {
-      piece.body.position.set(0, 0, 0);
+      piece.body.position.set(0, 0, piece.baseZ || 0);
       piece.whiteMat.opacity = 1;
       piece.whiteMat.transparent = false;
       piece.whiteMat.emissiveIntensity = 0.3;
+      if (piece.whiteEdgeMat) piece.whiteEdgeMat.opacity = 0.32;
       if (piece.violetMat) {
         piece.violetMat.opacity = 1;
         piece.violetMat.transparent = false;
         piece.violetMat.emissiveIntensity = 0.08;
       }
+      if (piece.violetEdgeMat) piece.violetEdgeMat.opacity = 0.44;
+      if (piece.shadeMat) piece.shadeMat.opacity = 0.34;
       if (piece.highlightMat) {
         piece.highlightMat.opacity = piece.baseHiOpacity;
       }
@@ -588,6 +815,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
     if (assemblyState.settled > 0.01) {
       idleElapsed += dt * assemblyState.settled;
+      pulseElapsed += dt;
+      dotElapsed += dt;
     }
 
     // Frame-rate-independent damping (scrub-1 tracks hand closely while tab glow eases cleanly)
@@ -606,6 +835,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     storyCurrent.chevronSpread = THREE.MathUtils.damp(storyCurrent.chevronSpread, storyTarget.chevronSpread, storyLambda, dt);
     storyCurrent.dimFactor = THREE.MathUtils.damp(storyCurrent.dimFactor, storyTarget.dimFactor, storyLambda, dt);
     storyCurrent.tabGlowStrength = THREE.MathUtils.damp(storyCurrent.tabGlowStrength, storyTarget.tabGlowStrength, storyLambda, dt);
+    storyCurrent.connectionStrength = THREE.MathUtils.damp(storyCurrent.connectionStrength, storyTarget.connectionStrength, storyLambda, dt);
     storyCurrent.scrollYaw = THREE.MathUtils.damp(storyCurrent.scrollYaw, storyTarget.scrollYaw, storyLambda, dt);
     storyCurrent.scrollPitch = THREE.MathUtils.damp(storyCurrent.scrollPitch, storyTarget.scrollPitch, storyLambda, dt);
     storyCurrent.biasX = THREE.MathUtils.damp(storyCurrent.biasX, storyTarget.biasX, biasLambda, dt);
@@ -637,7 +867,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     leanGroup.position.set(pointerDamped.x * 0.09 * pointerWeight, -pointerDamped.y * 0.06 * pointerWeight, 0);
 
     // Smoothly damp per-arm highlight intensity for active Workspace tab
-    const d = storyCurrent.dimFactor;
+    const phoneScrollCap = isPhone && currentPhase !== 'hero' && currentPhase !== 'final' ? 0.32 : 1;
+    const d = Math.min(storyCurrent.dimFactor, phoneScrollCap);
     for (let a = 0; a < arms.length; a += 1) {
       const targetGlow = (a === activeTabIndex ? 1 : 0) * storyCurrent.tabGlowStrength;
       armGlowCurrent[a] = THREE.MathUtils.damp(armGlowCurrent[a], targetGlow, glowLambda, dt);
@@ -649,6 +880,60 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     contactShadowMesh.position.set(leanGroup.position.x * 0.55, -1.42, -0.06);
     contactShadowMesh.scale.set(shadowScale, shadowScale * 0.92, 1);
     contactShadowMat.opacity = 0.82 * assemblyState.shadow * shadowSpreadFactor * d;
+
+    // Slow violet light pulse traveling centre -> arms every 5s (disabled in reducedMotion)
+    const pulseCycle = (pulseElapsed % PULSE_PERIOD) / PULSE_PERIOD;
+    if (!reducedMotion && pulseCycle < 0.44 && assemblyState.settled > 0.2) {
+      const sweep = pulseCycle / 0.44;
+      pulseUniforms.uPulseRadius.value = 0.14 + sweep * 1.24;
+      pulseUniforms.uPulseIntensity.value = Math.sin(sweep * Math.PI) * 0.85 * assemblyState.settled * d;
+    } else {
+      pulseUniforms.uPulseIntensity.value = 0;
+    }
+
+    // Hosting connection lines & active moving dot
+    const conn = storyCurrent.connectionStrength * assemblyState.settled * Math.min(1, d * 1.65);
+    for (let c = 0; c < connectionNodes.length; c += 1) {
+      const node = connectionNodes[c];
+      const isActive = c === activeTabIndex;
+      const armGlow = armGlowCurrent[c] || 0;
+      const tipR = 0.84 + (storyCurrent.bladeSpread + armGlow * 0.09) * DIAG;
+      node.positions[0] = node.sx * tipR;
+      node.positions[1] = node.sy * tipR;
+      node.positions[2] = -0.01 + armGlow * 0.06;
+      node.lineGeo.attributes.position.needsUpdate = true;
+
+      node.lineMat.color.setHex(isActive ? 0xb9a0fa : 0x8a5cf3);
+      node.lineMat.opacity = conn * (isActive ? 0.72 : 0.24);
+      node.ringMat.opacity = conn * (isActive ? 0.9 : 0.36);
+      node.coreMat.opacity = conn * (isActive ? 0.96 : 0.44);
+    }
+
+    if (!reducedMotion && conn > 0.04) {
+      const activeNode = connectionNodes[activeTabIndex] || connectionNodes[0];
+      const t = (dotElapsed % DOT_PERIOD) / DOT_PERIOD;
+      const easedT = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const p0x = activeNode.positions[0];
+      const p0y = activeNode.positions[1];
+      const p0z = activeNode.positions[2];
+      const p1x = activeNode.positions[3];
+      const p1y = activeNode.positions[4];
+      const p1z = activeNode.positions[5];
+      const p2x = activeNode.positions[6];
+      const p2y = activeNode.positions[7];
+      const p2z = activeNode.positions[8];
+
+      if (easedT < 0.48) {
+        const s = easedT / 0.48;
+        travelDotMesh.position.set(p0x + (p1x - p0x) * s, p0y + (p1y - p0y) * s, p0z + (p1z - p0z) * s + 0.005);
+      } else {
+        const s = (easedT - 0.48) / 0.52;
+        travelDotMesh.position.set(p1x + (p2x - p1x) * s, p1y + (p2y - p1y) * s, p1z + (p2z - p1z) * s + 0.005);
+      }
+      travelDotMat.opacity = conn * Math.sin(t * Math.PI);
+    } else {
+      travelDotMat.opacity = 0;
+    }
 
     // 12-piece radial assembly driven by hero timeline + open spread + active-arm lighting
     const inactiveFactor = 1 - storyCurrent.tabGlowStrength * 0.42;
@@ -664,15 +949,16 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
       if (piece.type === 'chevron') {
         const radialOffset = piece.startOffset * (1 - eased) + storyCurrent.chevronSpread;
-        piece.body.position.set(piece.axisX * radialOffset, piece.axisY * radialOffset, 0);
+        piece.body.position.set(piece.axisX * radialOffset, piece.axisY * radialOffset, piece.baseZ);
         piece.whiteMat.transparent = pieceAlpha < 0.999;
         piece.whiteMat.opacity = pieceAlpha;
         piece.whiteMat.emissiveIntensity = 0.3 * inactiveFactor * d;
+        if (piece.whiteEdgeMat) piece.whiteEdgeMat.opacity = 0.32 * pieceAlpha * d;
       } else {
         const armGlow = armGlowCurrent[piece.armIndex] || 0;
         const radialOffset = piece.startOffset * (1 - eased) + storyCurrent.bladeSpread + armGlow * 0.09;
         const assemblyDepth = -0.24 * (1 - eased);
-        const forwardOffset = assemblyDepth + armGlow * 0.12;
+        const forwardOffset = piece.baseZ + assemblyDepth + armGlow * 0.12;
 
         piece.body.position.set(piece.axisX * radialOffset, piece.axisY * radialOffset, forwardOffset);
 
@@ -683,6 +969,10 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
         piece.violetMat.transparent = pieceAlpha < 0.999;
         piece.violetMat.opacity = pieceAlpha;
         piece.violetMat.emissiveIntensity = (0.08 * inactiveFactor + armGlow * 0.95) * d;
+
+        if (piece.whiteEdgeMat) piece.whiteEdgeMat.opacity = 0.32 * pieceAlpha * d;
+        if (piece.violetEdgeMat) piece.violetEdgeMat.opacity = (0.44 + armGlow * 0.24) * pieceAlpha * d;
+        if (piece.shadeMat) piece.shadeMat.opacity = 0.34 * pieceAlpha * d;
 
         const targetHi = piece.baseHiOpacity * inactiveFactor + (1 - piece.baseHiOpacity * inactiveFactor) * 0.35 * armGlow;
         piece.highlightMat.opacity = THREE.MathUtils.clamp(targetHi, 0, 0.95) * pieceAlpha * d;
@@ -784,6 +1074,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
   const onMotionChange = (event) => {
     reducedMotion = event.matches;
     updateLayout();
+    if (reducedMotion) applyAssembledRestPose();
     syncRunning();
   };
   const onLayoutChange = () => {
@@ -832,6 +1123,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
       if (typeof state.chevronSpread === 'number') storyTarget.chevronSpread = state.chevronSpread;
       if (typeof state.dimFactor === 'number') storyTarget.dimFactor = state.dimFactor;
       if (typeof state.tabGlowStrength === 'number') storyTarget.tabGlowStrength = state.tabGlowStrength;
+      if (typeof state.connectionStrength === 'number') storyTarget.connectionStrength = state.connectionStrength;
       if (typeof state.scrollYaw === 'number') storyTarget.scrollYaw = state.scrollYaw;
       if (typeof state.scrollPitch === 'number') storyTarget.scrollPitch = state.scrollPitch;
 
@@ -862,6 +1154,14 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
         storyTarget.biasX = bias.x * biasWeight;
         storyTarget.biasY = bias.y * biasWeight;
       }
+    },
+    setActiveNode(index) {
+      const next = ((Number(index) % 4) + 4) % 4;
+      activeTabIndex = next;
+      const bias = ARM_BIAS[activeTabIndex] || ARM_BIAS[0];
+      const biasWeight = isPhone ? 0 : THREE.MathUtils.clamp(storyTarget.tabGlowStrength, 0, 1);
+      storyTarget.biasX = bias.x * biasWeight;
+      storyTarget.biasY = bias.y * biasWeight;
     },
     getActiveTabIndex() {
       return activeTabIndex;

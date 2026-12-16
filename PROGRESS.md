@@ -1,47 +1,59 @@
-# IYAAL AI — Round 3: Typography and Motion Polish
+# IYAAL AI — Round 4: Responsive, Hosting Theme, Detail
 
 Both agents (Antigravity, Copilot) read this first and update it last.
-Rounds 1 and 2 are done. Improve the current code; do not restart. Brand logo, colour tokens, copy and sections stay as they are.
+Rounds 1–3 are in place. Improve the current code; do not restart.
 
-## Typography (replaces Anta)
-- Headings: **Manrope** 600/700. Body and UI: **Inter** 400/500/600. Logo lettering: Lato 800 only.
-- Remove Anta everywhere, including the font link and fallbacks. `body` must use `--font-sans` (it was set to the display font).
-- H1: clamp(2.5rem, 6vw, 5rem), line-height 1.05, letter-spacing -0.035em.
-- H2: clamp(2rem, 4vw, 3.25rem), line-height 1.12, letter-spacing -0.025em.
-- H3: 1.25rem, line-height 1.3. Body: 1rem–1.125rem, line-height 1.65, max 65 characters per line.
-- Sentence case. Tabular numbers for prices and metrics.
+## What the product is
+IYAAL hosts open-source services for customers and charges for it. The site should say and show this.
 
-## Visual polish
-- Spacing on an 8px scale. Section padding clamp(96px, 12vw, 160px).
-- One radius set: 10px controls, 18px cards. One hairline border: rgba(244,243,248,0.08).
-- Depth from surface tone and a 1px top highlight, not glow. Violet only for actions, active states and the Mark.
-- Solid colour headings; violet for one key phrase. No gradient text.
-- Align all section headers and grids to one 1200px container.
+## Keep
+- Logo from assets/brand (never redrawn). The floating 3D Mark and its movement: the owner likes it.
+- Colours: #141417 canvas, #18181B surface, #8A5CF3 accent, #F4F3F8 text.
+- Fonts: Manrope headings, Inter body, Lato for logo lettering. One monospace (JetBrains Mono) for server details only.
 
-## Motion
-- Easing: expo.out for entrances, power2.inOut for state changes. No bounce.
-- Hero is one timeline (about 2s): Mark assembles → headline lines rise from a mask → subline → buttons.
-- The Mark: soft studio lighting (three RoomEnvironment), satin material with clearcoat, violet rim light, soft contact shadow. Front view at rest still matches the logo PNG.
-- Scroll-linked (scrub 1), so motion follows the hand: the Mark's travel between sections, Workspace opening, pipeline connector line.
-- Desktop only: Workspace pins for about 1.5 screens and steps through the four tabs. Clicking a tab still works.
-- Section headings reveal line by line. Cards use one quiet entrance; remove stacked or repeated effects that compete.
-- Hover (desktop): cursor-following border light on cards, buttons shift at most 4px toward the pointer.
-- Animate transform, opacity, clip-path only. Reduced motion: no movement or pinning. Content visible if JS fails.
+## Responsive rules (every section, every column)
+- Must work at 320, 360, 390, 768, 1024, 1440 and 1920px, plus phone landscape. No sideways page scroll.
+- Grids: repeat(auto-fit, minmax(min(100%, 280px), 1fr)). Grid and flex children get min-width: 0.
+- No fixed widths or heights on content. Use clamp() for type and spacing. Replace the old --p viewport scaling if it is still there.
+- Workspace: 3 columns ≥1100px, 2 at 768–1099px, 1 below. Tabs scroll sideways inside their own row.
+- Bento, pricing, footer: stack cleanly; no half-empty rows.
+- Code and tables scroll inside their own box. Touch targets at least 44px. Modal fits and scrolls on short screens.
+- Phones: Mark is smaller, never covers text or buttons, no pinning or hover-only content.
+
+## Mark detailing
+- Crisper bevels with a thin light edge; soft inner shading between blade layers.
+- A violet light pulse travels from the centre out along the four arms, slowly (every 4–6s).
+- In the hosting sections, four thin lines connect the arms to service nodes; a small dot moves along the active line.
+- Centre stays hollow. Front view still matches the logo PNG. Reduced motion: no pulse or dots.
+
+## Server elements (a few, each with a job)
+1. **Services** section: catalog cards (name, short description, category, status dot, Deploy button), with category filter and search. This is the one allowed new section.
+2. **Deploy demo** (replaces the Workspace chat mock): pick a service, region and size; a short log plays and ends in "Running".
+3. **How it works** (existing pipeline): a diagram of request → gateway → container → database → backup.
+4. **Cost estimator** inside Pricing: size and hours sliders with a live total.
+- Nowhere else. No fake racks as wallpaper, no matrix text, no blinking lights everywhere.
+
+## Honest content
+- Service names, regions, sizes and prices live in js/data.js, marked TODO for the owner.
+- Label demos "Demo" or "Sample". No invented uptime, customer counts, certifications or testimonials.
+- Front end only: no real sign-up, billing or deployment yet. Buttons must not claim otherwise.
+- Update nav (add Services) and rewrite only the copy that no longer fits a hosting product.
 
 ## Tech and rules
-- No build step, same CDN libraries. Pixel ratio max 1.75 (1.25 on phones). Pause rendering off-screen.
-- One task per session, one agent at a time. Edit in place. No new files unless a task needs one.
-- Do not add particles, blobs, custom cursor, preloader, marquees or invented content.
+- No build step. Pixel ratio max 1.75 (1.25 on phones). Pause rendering off-screen. Keyboard accessible.
+- One task per session, one agent at a time. Edit in place.
 - Finish: update this file, reply in 3 lines at most.
 
 ## Tasks (do in this order)
-- [x] P1 (Copilot): Typography and visual polish.
-- [x] P2 (Antigravity): Mark lighting and material, hero timeline.
-- [x] P3 (Antigravity): Scroll-linked story and pinned Workspace.
-- [x] P4 (Copilot): Heading reveals, calmer card entrances, hover details, 360/768/1440px check.
+- [x] S1 (Antigravity): Responsive fix for all existing sections. Use the browser to check each listed width.
+- [x] S2 (Copilot): js/data.js, Services section with filter and search, nav and copy.
+- [x] S3 (Copilot): Deploy demo, request diagram, cost estimator.
+- [x] S4 (Antigravity): Mark detailing and connection lines.
+- [x] S5 (Antigravity): Check every width again, including new sections, and fix.
 
 ## Handoff log (newest first: date, task, files changed, what is left)
-2026-12-16, P4, index.html + css/styles.css + js/main.js, Round 3 complete.
-2026-12-16, P3, js/motion.js + js/scene.js + js/main.js + css/styles.css + index.html, P4 remains.
-2026-12-16, P2, js/scene.js + js/motion.js + css/styles.css, P3-P4 remain.
-2026-12-16, P1, index.html + css/styles.css, P2-P4 remain.
+2026-12-16, S5, css/styles.css + js/scene.js + js/motion.js, All Round 4 tasks (S1-S5) complete.
+2026-12-16, S4, js/scene.js + js/motion.js + js/main.js + css/styles.css, S5 remains.
+2026-12-16, S3, index.html + css/styles.css + js/main.js + js/data.js, S4-S5 remain.
+2026-12-16, S2, js/data.js + js/main.js + css/styles.css + index.html, S3-S5 remain.
+2026-12-16, S1, css/styles.css + js/scene.js + js/motion.js, S2-S5 remain.

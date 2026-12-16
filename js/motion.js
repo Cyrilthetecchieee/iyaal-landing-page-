@@ -156,10 +156,12 @@ gsap.registerPlugin(ScrollTrigger);
         destroyComposeSystem();
         destroyCoreStory();
         destroyLenis();
+        premiumMotion.destroy();
       } else {
         startLenis();
         initCoreStory();
         initComposeSystem();
+        premiumMotion.init();
       }
     });
   }
@@ -564,7 +566,7 @@ gsap.registerPlugin(ScrollTrigger);
 
   // Scroll-linked story (Mark travel, Workspace opening & desktop pin, pipeline connector)
   const TAB_KEYS = ['chat', 'agents', 'research', 'mcp'];
-  const desktopPinQuery = window.matchMedia('(min-width: 961px)');
+  const desktopPinQuery = window.matchMedia('(min-width: 1100px)');
   let storyTweens = [];
   let storyTriggers = [];
   let tabListenersBound = false;
@@ -626,6 +628,7 @@ gsap.registerPlugin(ScrollTrigger);
     let chevronSpread = 0;
     let dimFactor = 1;
     let tabGlowStrength = 0;
+    let connectionStrength = 0;
     let scrollYaw = 0;
     let scrollPitch = 0;
     let phase = 'hero';
@@ -639,6 +642,7 @@ gsap.registerPlugin(ScrollTrigger);
       bladeSpread = lerp(0.08, 0, t);
       chevronSpread = lerp(0.1, 0, t);
       dimFactor = lerp(0, 1, t);
+      connectionStrength = 0;
       scrollYaw = -Math.sin(t * Math.PI) * 0.14;
       scrollPitch = Math.sin(t * Math.PI) * 0.06;
     } else if (seg.featToHide > 0.001) {
@@ -651,6 +655,7 @@ gsap.registerPlugin(ScrollTrigger);
       chevronSpread = lerp(0.16, 0.1, t);
       dimFactor = lerp(0.36, 0, t);
       tabGlowStrength = lerp(0.15, 0, t);
+      connectionStrength = lerp(1, 0, t);
     } else if (seg.wsToFeat > 0.001) {
       const t = seg.wsToFeat;
       phase = t > 0.45 ? 'features' : 'workspace';
@@ -661,6 +666,7 @@ gsap.registerPlugin(ScrollTrigger);
       chevronSpread = lerp(0.34, 0.16, t);
       dimFactor = lerp(0.95, 0.36, t);
       tabGlowStrength = lerp(1.0, 0.15, t);
+      connectionStrength = 1;
       scrollYaw = Math.sin(t * Math.PI) * 0.16;
       scrollPitch = -Math.sin(t * Math.PI) * 0.05;
     } else if (seg.heroToWs > 0.001) {
@@ -671,8 +677,9 @@ gsap.registerPlugin(ScrollTrigger);
       stageScale = lerp(m.heroScale, m.workspaceScale, t);
       bladeSpread = lerp(0, 0.24, t);
       chevronSpread = lerp(0, 0.34, t);
-      dimFactor = lerp(1.0, 0.95, t);
+      dimFactor = t < 0.6 ? lerp(1.0, 0.42, t / 0.6) : lerp(0.42, 0.85, (t - 0.6) / 0.4);
       tabGlowStrength = lerp(0, 1.0, t);
+      connectionStrength = Math.max(0, Math.min(1, (t - 0.15) / 0.65));
       scrollYaw = Math.sin(t * Math.PI) * 0.14;
       scrollPitch = Math.sin(t * Math.PI) * 0.07;
     }
@@ -686,6 +693,7 @@ gsap.registerPlugin(ScrollTrigger);
       chevronSpread,
       dimFactor,
       tabGlowStrength,
+      connectionStrength,
       scrollYaw,
       scrollPitch,
     };
@@ -734,6 +742,7 @@ gsap.registerPlugin(ScrollTrigger);
     lastScrollTabIndex = initialIdx >= 0 ? initialIdx : 0;
 
     const ecosystemSection = document.getElementById('start');
+    const servicesSection = document.getElementById('services');
     const workspaceSection = document.querySelector('section[aria-labelledby="workspace-heading"]');
     const workspaceShell = document.querySelector('.workspace-shell');
     const featuresSection = document.getElementById('features');
@@ -764,7 +773,11 @@ gsap.registerPlugin(ScrollTrigger);
     }
 
     // 2. Desktop-only: pin Workspace for ~1.5 screens and step through the 4 tabs
-    const isDesktopPin = desktopPinQuery.matches && (window.innerHeight || 0) >= 600;
+    const isDesktopPin =
+      desktopPinQuery.matches &&
+      (window.innerHeight || 0) >= 600 &&
+      workspaceShell &&
+      workspaceShell.offsetHeight + 124 <= (window.innerHeight || 0);
     if (workspaceShell && isDesktopPin) {
       const pinTrigger = ScrollTrigger.create({
         trigger: workspaceShell,
@@ -789,6 +802,21 @@ gsap.registerPlugin(ScrollTrigger);
         },
       });
       storyTriggers.push(pinTrigger);
+    } else if (hasWebGL && sceneApi && typeof sceneApi.setActiveNode === 'function' && (servicesSection || featuresSection)) {
+      const hostingScrollTrigger = ScrollTrigger.create({
+        trigger: servicesSection || workspaceSection || featuresSection,
+        endTrigger: featuresSection || workspaceSection || servicesSection,
+        start: 'top 75%',
+        end: 'bottom 40%',
+        onUpdate: (self) => {
+          const idx = Math.min(3, Math.floor(self.progress * 4));
+          if (idx !== lastScrollTabIndex) {
+            lastScrollTabIndex = idx;
+            sceneApi.setActiveNode(idx);
+          }
+        },
+      });
+      storyTriggers.push(hostingScrollTrigger);
     }
 
     // 3. Scroll-linked pipeline connector line (scrub 1)
@@ -851,7 +879,7 @@ gsap.registerPlugin(ScrollTrigger);
 
       addMarkSegment('heroToWs', ecosystemSection || workspaceSection, 'top 92%', 'top 36%', workspaceShell || workspaceSection);
       addMarkSegment('wsToFeat', featuresSection, 'top 92%', 'top 30%');
-      addMarkSegment('featToHide', pricingSection, 'top 88%', 'top 38%');
+      addMarkSegment('featToHide', pricingSection, 'top 96%', 'top 72%');
       addMarkSegment('hideToFinal', finalCtaSection, 'top 90%', 'top 36%');
 
       ScrollTrigger.refresh();
@@ -894,11 +922,397 @@ gsap.registerPlugin(ScrollTrigger);
     { passive: true }
   );
 
+  // Shared premium-motion utility: one easing/duration system for the whole page.
+  const premiumMotion = (() => {
+    const EASE = 'expo.out';
+    const STATE_EASE = 'power2.inOut';
+    const REVEAL = 0.82;
+    const HOVER = 0.32;
+    const STAGGER = 0.08;
+    const cleanups = [];
+    const triggers = [];
+
+    function onPointer(el, handler) {
+      el.addEventListener('pointermove', handler, { passive: true });
+      cleanups.push(() => el.removeEventListener('pointermove', handler));
+    }
+
+    function onLeave(el, handler) {
+      el.addEventListener('pointerleave', handler, { passive: true });
+      cleanups.push(() => el.removeEventListener('pointerleave', handler));
+    }
+
+    function revealHeadings() {
+      gsap.utils.toArray('.section-title, .final-cta-title').forEach((heading) => {
+        gsap.set(heading, { overflow: 'hidden' });
+        const tween = gsap.fromTo(
+          heading,
+          { clipPath: 'inset(0 0 100% 0)', y: 18, opacity: 0 },
+          {
+            clipPath: 'inset(0 0 0% 0)',
+            y: 0,
+            opacity: 1,
+            duration: 0.9,
+            ease: EASE,
+            scrollTrigger: { trigger: heading, start: 'top 88%', once: true },
+          }
+        );
+        if (tween.scrollTrigger) triggers.push(tween.scrollTrigger);
+      });
+    }
+
+    function revealContentAndCards() {
+      const containers = [
+        '.ecosystem-pills',
+        '.services-grid',
+        '.bento-grid',
+        '.pipeline-grid',
+        '.resources-grid',
+        '.pricing-grid',
+        '.faq-list',
+        '.footer-grid',
+        '.final-cta-actions',
+      ];
+
+      containers.forEach((selector) => {
+        gsap.utils.toArray(selector).forEach((container) => {
+          const targets = Array.from(container.children).filter((el) => el.classList?.length);
+          if (!targets.length) return;
+          const tween = gsap.fromTo(
+            targets,
+            { y: 18, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: REVEAL,
+              stagger: STAGGER,
+              ease: EASE,
+              scrollTrigger: { trigger: container, start: 'top 88%', once: true },
+            }
+          );
+          if (tween.scrollTrigger) triggers.push(tween.scrollTrigger);
+        });
+      });
+
+      gsap.utils.toArray(
+        '.section-desc, .bento-desc, .resource-desc, .plan-tagline, .step-desc, .faq-answer, .footer-tagline'
+      ).forEach((paragraph) => {
+        const tween = gsap.fromTo(
+          paragraph,
+          { y: 12, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: REVEAL,
+            ease: EASE,
+            scrollTrigger: { trigger: paragraph, start: 'top 92%', once: true },
+          }
+        );
+        if (tween.scrollTrigger) triggers.push(tween.scrollTrigger);
+      });
+    }
+
+    function revealMedia() {
+      gsap.utils.toArray(
+        '.hero-mark-fallback img, .footer-brand-mark, .bento-card img, .resource-card img, .service-card img'
+      ).forEach((image) => {
+        const tween = gsap.fromTo(
+          image,
+          { clipPath: 'inset(8% 8% 8% 8%)', scale: 1.04, opacity: 0 },
+          {
+            clipPath: 'inset(0% 0% 0% 0%)',
+            scale: 1,
+            opacity: 1,
+            duration: 0.9,
+            ease: EASE,
+            scrollTrigger: { trigger: image, start: 'top 90%', once: true },
+          }
+        );
+        if (tween.scrollTrigger) triggers.push(tween.scrollTrigger);
+      });
+    }
+
+    function revealDeployEstimatorAndLists() {
+      gsap.utils.toArray(
+        '.deploy-controls, .deploy-output, .cost-estimator, .pipeline-request, .plan-features, .route-node, .mcp-chip, .faq-trigger, .footer-bottom'
+      ).forEach((element) => {
+        const tween = gsap.fromTo(
+          element,
+          { y: 14, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: REVEAL,
+            ease: EASE,
+            scrollTrigger: { trigger: element, start: 'top 92%', once: true },
+          }
+        );
+        if (tween.scrollTrigger) triggers.push(tween.scrollTrigger);
+      });
+
+      gsap.utils.toArray(
+        '.plan-features, .routing-visual, .mcp-chips, .footer-links'
+      ).forEach((list) => {
+        const items = Array.from(list.children);
+        if (!items.length) return;
+        const tween = gsap.fromTo(
+          items,
+          { y: 10, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: REVEAL,
+            stagger: STAGGER,
+            ease: EASE,
+            scrollTrigger: { trigger: list, start: 'top 92%', once: true },
+          }
+        );
+        if (tween.scrollTrigger) triggers.push(tween.scrollTrigger);
+      });
+    }
+
+    function bindGentleParallax() {
+      if (phoneQuery.matches || coarsePointerQuery.matches) return;
+      gsap.utils.toArray('.footer-brand-mark, .hero-mark-fallback img').forEach((image) => {
+        const tween = gsap.fromTo(
+          image,
+          { yPercent: -3 },
+          {
+            yPercent: 3,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: image,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: 1,
+            },
+          }
+        );
+        if (tween.scrollTrigger) triggers.push(tween.scrollTrigger);
+      });
+    }
+
+    function bindCostCounter() {
+      const output = document.getElementById('costTotal');
+      if (!output) return;
+      let previous = '';
+      let counting = false;
+      const observer = new MutationObserver(() => {
+        if (reducedMotionQuery.matches || counting) return;
+        const text = output.textContent || '';
+        if (text === previous) return;
+        previous = text;
+        const match = text.match(/\$([0-9]+(?:\.[0-9]+)?)/);
+        if (!match) return;
+        const target = parseFloat(match[1]);
+        const counter = { value: 0 };
+        counting = true;
+        gsap.to(counter, {
+          value: target,
+          duration: 0.64,
+          ease: EASE,
+          onUpdate: () => {
+            output.textContent = 'TODO: $' + counter.value.toFixed(2) + ' / ' +
+              text.replace(/^.*\/\s*/, '');
+          },
+          onComplete: () => {
+            counting = false;
+            previous = output.textContent || '';
+          },
+        });
+      });
+      observer.observe(output, { childList: true, characterData: true, subtree: true });
+      cleanups.push(() => observer.disconnect());
+    }
+
+    function bindNavbarHide() {
+      const nav = document.getElementById('siteHeader');
+      if (!nav) return;
+      let lastY = window.scrollY;
+      const onScroll = () => {
+        const y = window.scrollY;
+        if (y > lastY + 6 && y > 120) {
+          gsap.to(nav, { y: -nav.offsetHeight - 16, duration: HOVER, ease: EASE });
+        } else if (y < lastY - 6) {
+          gsap.to(nav, { y: 0, duration: HOVER, ease: EASE });
+        }
+        lastY = y;
+      };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      cleanups.push(() => window.removeEventListener('scroll', onScroll));
+    }
+
+    function bindMagnetic() {
+      if (phoneQuery.matches || coarsePointerQuery.matches) return;
+      gsap.utils.toArray(
+        '.btn, .plan-cta, .service-deploy, .btn-lg-primary, .btn-lg-glass, .modal-submit, .resource-link'
+      ).forEach((button) => {
+        const move = (event) => {
+          const rect = button.getBoundingClientRect();
+          const x = Math.max(-4, Math.min(4, ((event.clientX - rect.left) / rect.width - 0.5) * 8));
+          const y = Math.max(-4, Math.min(4, ((event.clientY - rect.top) / rect.height - 0.5) * 8));
+          gsap.to(button, { x, y, duration: HOVER, ease: EASE });
+        };
+        const reset = () => gsap.to(button, { x: 0, y: 0, duration: HOVER, ease: EASE });
+        onPointer(button, move);
+        onLeave(button, reset);
+      });
+    }
+
+    function bindCardViewLabels() {
+      if (phoneQuery.matches || coarsePointerQuery.matches) return;
+      const bindCards = () => gsap.utils.toArray('.resource-card, .service-card').forEach((card) => {
+        if (card.dataset.premiumBound === 'true') return;
+        card.dataset.premiumBound = 'true';
+        if (!card.querySelector('.motion-view-label')) {
+          const label = document.createElement('span');
+          label.className = 'motion-view-label';
+          label.setAttribute('aria-hidden', 'true');
+          label.textContent = 'View';
+          card.appendChild(label);
+        }
+        const label = card.querySelector('.motion-view-label');
+        const move = (event) => {
+          const rect = card.getBoundingClientRect();
+          gsap.set(label, {
+            x: event.clientX - rect.left - 22,
+            y: event.clientY - rect.top - 22,
+          });
+        };
+        const enter = () => gsap.to(label, { opacity: 1, scale: 1, duration: 0.24, ease: EASE });
+        const leave = () => gsap.to(label, { opacity: 0, scale: 0.86, duration: 0.24, ease: EASE });
+        onPointer(card, move);
+        card.addEventListener('pointerenter', enter);
+        card.addEventListener('pointerleave', leave);
+        cleanups.push(() => {
+          card.removeEventListener('pointerenter', enter);
+          card.removeEventListener('pointerleave', leave);
+        });
+      });
+      bindCards();
+      const servicesGrid = document.getElementById('servicesGrid');
+      if (servicesGrid) {
+        const observer = new MutationObserver(() => {
+          gsap.fromTo(
+            gsap.utils.toArray(servicesGrid.children),
+            { y: 18, opacity: 0 },
+            { y: 0, opacity: 1, duration: REVEAL, stagger: STAGGER, ease: EASE }
+          );
+          bindCards();
+        });
+        observer.observe(servicesGrid, { childList: true });
+        cleanups.push(() => observer.disconnect());
+      }
+    }
+
+    function bindMarquee() {
+      if (phoneQuery.matches || coarsePointerQuery.matches) return;
+      const container = document.querySelector('.ecosystem-pills');
+      if (!container || container.querySelector('.ecosystem-pills-track')) return;
+      const originalItems = Array.from(container.children);
+      if (!originalItems.length) return;
+      const track = document.createElement('div');
+      track.className = 'ecosystem-pills-track';
+      originalItems.forEach((item) => track.appendChild(item));
+      originalItems.forEach((item) => {
+        const clone = item.cloneNode(true);
+        clone.setAttribute('aria-hidden', 'true');
+        track.appendChild(clone);
+      });
+      container.appendChild(track);
+    }
+
+    function countVisibleNumbers() {
+      gsap.utils.toArray('.plan-price').forEach((element) => {
+        if (element.dataset.motionCounted === 'true') return;
+        const raw = element.textContent || '';
+        const match = raw.match(/^\s*\$([0-9]+(?:\.[0-9]+)?)/);
+        if (!match) return;
+        element.dataset.motionCounted = 'true';
+        element.textContent = '$0';
+        const counter = { value: 0 };
+        const target = parseFloat(match[1]);
+        const tween = gsap.to(counter, {
+          value: target,
+          duration: 0.8,
+          ease: EASE,
+          onUpdate: () => {
+            element.textContent = '$' + Math.round(counter.value);
+          },
+          scrollTrigger: { trigger: element, start: 'top 92%', once: true },
+        });
+        if (tween.scrollTrigger) triggers.push(tween.scrollTrigger);
+      });
+    }
+
+    function bindModalMotion() {
+      const modal = document.getElementById('actionModal');
+      const card = document.getElementById('modalCard');
+      if (!modal || !card) return;
+      const observer = new MutationObserver(() => {
+        if (modal.classList.contains('open')) {
+          gsap.fromTo(modal, { opacity: 0 }, { opacity: 1, duration: 0.32, ease: STATE_EASE });
+          gsap.fromTo(
+            card,
+            { y: 18, scale: 0.985, opacity: 0 },
+            { y: 0, scale: 1, opacity: 1, duration: 0.48, ease: EASE }
+          );
+        } else {
+          gsap.to(card, { y: 12, scale: 0.985, opacity: 0, duration: 0.24, ease: STATE_EASE });
+          gsap.to(modal, { opacity: 0, duration: 0.24, ease: STATE_EASE });
+        }
+      });
+      observer.observe(modal, { attributes: true, attributeFilter: ['class'] });
+      cleanups.push(() => observer.disconnect());
+    }
+
+    function init() {
+      if (reducedMotionQuery.matches) return;
+      revealHeadings();
+      revealContentAndCards();
+      revealMedia();
+      revealDeployEstimatorAndLists();
+      bindGentleParallax();
+      bindNavbarHide();
+      bindMagnetic();
+      bindCardViewLabels();
+      bindMarquee();
+      countVisibleNumbers();
+      bindCostCounter();
+      bindModalMotion();
+    }
+
+    function destroy() {
+      cleanups.forEach((cleanup) => cleanup());
+      cleanups.length = 0;
+      triggers.forEach((trigger) => trigger.kill());
+      triggers.length = 0;
+      gsap.killTweensOf(document.querySelectorAll('*'));
+      const marqueeTrack = document.querySelector('.ecosystem-pills-track');
+      if (marqueeTrack) {
+        const container = marqueeTrack.parentElement;
+        while (marqueeTrack.firstChild) {
+          const item = marqueeTrack.firstChild;
+          if (!item.hasAttribute('aria-hidden')) container.appendChild(item);
+          else marqueeTrack.removeChild(item);
+        }
+        marqueeTrack.remove();
+      }
+      document.querySelectorAll('.motion-view-label').forEach((label) => label.remove());
+      document.querySelectorAll('[data-premium-bound]').forEach((card) => delete card.dataset.premiumBound);
+    }
+
+    return { init, destroy, EASE, STATE_EASE, REVEAL, HOVER, STAGGER };
+  })();
+
+  window.__iyaalPremiumMotion = premiumMotion;
+
   // Start Lenis, Core scroll story, and data-compose system when motion is permitted
   if (!reducedMotionQuery.matches) {
     startLenis();
     initCoreStory();
     initComposeSystem();
+    premiumMotion.init();
   }
 
   // Expose motion bridge for R3 scroll story & R5/R6 compositions

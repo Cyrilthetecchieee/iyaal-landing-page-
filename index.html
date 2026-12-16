@@ -1,0 +1,3330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>IYAAL AI — Intelligence, Your Adaptive AI Layer</title>
+  <meta name="description" content="IYAAL AI (Intelligence, Your Adaptive AI Layer) unifies conversations, specialized agents, deep research, and MCP tools in one adaptive workspace.">
+  <meta name="theme-color" content="#050505">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anta&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    /* =========================================================================
+       IYAAL AI — Dark Charcoal & Electric Violet Design Tokens
+       ========================================================================= */
+    :root {
+      /* Core Brand Colors */
+      --bg-canvas: #050505;
+      --text-primary: #F5F4FA;
+      --text-display: #FFFFFF;
+      --accent-primary: #8B5CF6;
+      --accent-secondary: #A78BFA;
+      --accent-lavender: #C4B5FD;
+
+      /* Surfaces, Borders & Interactive States */
+      --surface-elevated: #0C0C10;
+      --surface-interactive: #14141B;
+      --text-muted: #9CA3AF;
+      --text-subtle: #8B8988;
+      --border-hairline: rgba(139, 92, 246, 0.18);
+      --border-strong: rgba(167, 139, 250, 0.36);
+      --cta-gradient: linear-gradient(90deg, #9102FF 0%, #7802F8 100%);
+      --headline-gradient: linear-gradient(180deg, #7E00F4 0%, #8903FD 45%, #8B06FB 100%);
+
+      /* Semantic Status Accents */
+      --status-positive: #45B558;
+      --status-negative: #F03B2A;
+
+      /* Hero Stage Units & Glass Surfaces */
+      --p: min(100vw / 894, 100svh / 541);
+      --btn-dark-text: #030103;
+      --glass-badge: rgba(139, 92, 246, 0.14);
+      --glass-btn: rgba(139, 92, 246, 0.18);
+      --glass-btn-hover: rgba(20, 20, 27, 0.88);
+      --glass-menu: rgba(12, 12, 16, 0.90);
+      --font-display: 'Anta', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scrollbar-color: rgba(139, 92, 246, 0.35) var(--bg-canvas);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-display);
+      font-weight: 400;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      font-weight: 400;
+      color: inherit;
+      background: none;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent-primary);
+      outline-offset: 3px;
+    }
+
+    /* =========================================================================
+       ONE-SCREEN HERO SHELL & FLOOR GRADIENT
+       ========================================================================= */
+    .hero {
+      position: relative;
+      width: 100%;
+      height: 100svh;
+      min-height: 540px;
+      background-color: var(--bg-canvas);
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    /* Subtle floor gradient under the electric-violet ring */
+    .floor-glow {
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 44%;
+      background:
+        radial-gradient(
+          62% 85% at 50% 100%,
+          rgba(145, 2, 255, 0.42) 0%,
+          rgba(139, 92, 246, 0.24) 36%,
+          rgba(120, 2, 248, 0.10) 64%,
+          rgba(5, 5, 5, 0) 100%
+        ),
+        linear-gradient(
+          to top,
+          rgba(139, 92, 246, 0.22) 0%,
+          rgba(35, 10, 68, 0.16) 28%,
+          rgba(5, 5, 5, 0) 100%
+        );
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* =========================================================================
+       MEDIA LAYER: GLOW PLATE + 4S LOOP VIDEO (NO CODE-DRAWN GLOW)
+       ========================================================================= */
+    .glow-stage {
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      transform: translateX(-50%);
+      width: calc(906 * var(--p));
+      height: calc(515 * var(--p));
+      pointer-events: none;
+      z-index: 2;
+      mix-blend-mode: screen;
+      /* Shift the fiery orange solar plate into IYAAL Electric Violet & Cool Lavender */
+      filter: hue-rotate(232deg) saturate(1.25) contrast(1.06);
+    }
+
+    .glow-plate,
+    .glow-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center bottom;
+      display: block;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .glow-plate {
+      z-index: 1;
+    }
+
+    .glow-video {
+      z-index: 2;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+
+    .glow-video.is-ready {
+      opacity: 1;
+    }
+
+    /* Soft side & top edge vignette so media blends cleanly into #050505 */
+    .glow-stage::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(to bottom, #000000 0%, rgba(0, 0, 0, 0) 22%),
+        linear-gradient(to right, #000000 0%, rgba(0, 0, 0, 0) 10%, rgba(0, 0, 0, 0) 90%, #000000 100%);
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* =========================================================================
+       TOP NAVIGATION (PINNED TO TOP)
+       ========================================================================= */
+    .nav-wrap {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 45;
+      display: flex;
+      justify-content: center;
+      padding: calc(18 * var(--p)) 0 calc(14 * var(--p));
+      pointer-events: none;
+      transition: background-color 0.28s ease, border-color 0.28s ease, backdrop-filter 0.28s ease, padding 0.28s ease;
+      border-bottom: 1px solid transparent;
+    }
+
+    .nav-wrap.is-scrolled {
+      background: rgba(5, 5, 5, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom-color: var(--border-hairline);
+      padding: 12px 0;
+    }
+
+    .nav-wrap.is-scrolled .nav {
+      width: min(1120px, 100%);
+      padding: 0 24px;
+    }
+
+    .nav-wrap.is-scrolled .brand {
+      font-size: 21px;
+      gap: 8px;
+    }
+
+    .nav-wrap.is-scrolled .brand-mark {
+      width: 22px;
+      height: 22px;
+    }
+
+    .nav-wrap.is-scrolled .nav-links,
+    .nav-wrap.is-scrolled .login-btn {
+      font-size: 13.5px;
+    }
+
+    .nav-wrap.is-scrolled .nav-links {
+      gap: 26px;
+    }
+
+    .nav-wrap.is-scrolled .login-btn {
+      padding: 7px 14px;
+      gap: 7px;
+    }
+
+    .nav-wrap.is-scrolled .login-icon {
+      width: 15px;
+      height: 15px;
+    }
+
+    .nav {
+      width: calc(894 * var(--p));
+      padding: 0 calc(34 * var(--p));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: auto;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: calc(7.5 * var(--p));
+      color: var(--text-primary);
+      font-size: calc(23.8 * var(--p));
+      line-height: 1;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .brand-mark {
+      width: calc(22 * var(--p));
+      height: calc(22 * var(--p));
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: calc(22 * var(--p));
+      font-size: calc(10.7 * var(--p));
+      color: var(--text-primary);
+      letter-spacing: 0.01em;
+    }
+
+    .nav-links a {
+      opacity: 0.84;
+      transition: opacity 0.2s ease, color 0.2s ease;
+    }
+
+    .nav-links a:hover,
+    .nav-links a[aria-current="page"] {
+      opacity: 1;
+      color: var(--text-display);
+    }
+
+    .nav-links a:hover {
+      color: var(--accent-lavender);
+    }
+
+    .login-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: calc(6 * var(--p));
+      font-size: calc(10.7 * var(--p));
+      color: var(--text-primary);
+      padding: calc(6 * var(--p)) calc(10 * var(--p));
+      border-radius: 999px;
+      border: 1px solid transparent;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .login-btn:hover {
+      background-color: var(--surface-interactive);
+      border-color: var(--border-hairline);
+      color: var(--text-display);
+    }
+
+    .login-icon {
+      width: calc(12.5 * var(--p));
+      height: calc(12.5 * var(--p));
+      color: var(--accent-secondary);
+      flex-shrink: 0;
+    }
+
+    /* Mobile burger (hidden on desktop) */
+    .burger-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--glass-badge);
+      border: 1px solid var(--border-hairline);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--text-primary);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .burger-btn:hover {
+      background: var(--surface-interactive);
+      border-color: var(--border-strong);
+    }
+
+    .mobile-menu {
+      display: none;
+      position: fixed;
+      top: 72px;
+      right: 16px;
+      left: 16px;
+      z-index: 40;
+      padding: 16px;
+      border-radius: 20px;
+      background: var(--glass-menu);
+      border: 1px solid var(--border-hairline);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), 0 0 36px rgba(139, 92, 246, 0.14);
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .mobile-menu.open {
+      display: flex;
+    }
+
+    .mobile-menu a,
+    .mobile-menu button {
+      width: 100%;
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 15px;
+      color: var(--text-primary);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .mobile-menu a:hover,
+    .mobile-menu button:hover {
+      background: var(--surface-interactive);
+      color: var(--accent-lavender);
+    }
+
+    .mobile-menu-divider {
+      height: 1px;
+      margin: 4px 0;
+      background: var(--border-hairline);
+    }
+
+    /* =========================================================================
+       CENTERED HERO CONTENT (FLOATS IN THE MIDDLE)
+       ========================================================================= */
+    .stage-content {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding-bottom: calc(92 * var(--p));
+      padding-inline: calc(24 * var(--p));
+    }
+
+    /* Badge Pill */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: calc(7 * var(--p));
+      padding: calc(3.5 * var(--p)) calc(9.5 * var(--p)) calc(3.5 * var(--p)) calc(4 * var(--p));
+      border-radius: 999px;
+      background: var(--glass-badge);
+      border: 1px solid var(--border-hairline);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      margin-bottom: calc(16 * var(--p));
+      transform-origin: center center;
+    }
+
+    .badge-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(2.2 * var(--p)) calc(7.5 * var(--p));
+      border-radius: 999px;
+      background: var(--text-display);
+      color: var(--btn-dark-text);
+      font-size: calc(8.6 * var(--p));
+      line-height: 1.25;
+      letter-spacing: 0.01em;
+    }
+
+    .badge-text {
+      font-size: calc(9.8 * var(--p));
+      line-height: 1;
+      color: var(--text-primary);
+      letter-spacing: 0.01em;
+    }
+
+    .badge-icon {
+      width: calc(11 * var(--p));
+      height: calc(11 * var(--p));
+      color: var(--accent-secondary);
+      flex-shrink: 0;
+    }
+
+    /* Headline */
+    .headline {
+      margin: 0;
+      color: var(--text-display);
+      font-size: calc(38 * var(--p));
+      line-height: calc(47 * var(--p));
+      letter-spacing: -0.025em;
+      font-weight: 400;
+    }
+
+    .headline .line-clip {
+      display: block;
+      overflow: hidden;
+    }
+
+    .headline .line-text {
+      display: block;
+      will-change: transform;
+    }
+
+    .headline .accent-word {
+      background: var(--headline-gradient);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 18px rgba(139, 92, 246, 0.25));
+    }
+
+    /* Subline */
+    .subline {
+      margin: calc(14 * var(--p)) auto 0;
+      max-width: calc(440 * var(--p));
+      font-size: calc(10.7 * var(--p));
+      line-height: 1.6;
+      color: var(--text-muted);
+      letter-spacing: 0.005em;
+    }
+
+    /* CTA Buttons */
+    .cta-row {
+      margin-top: calc(22 * var(--p));
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(10 * var(--p));
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(6.5 * var(--p));
+      height: calc(32 * var(--p));
+      padding: 0 calc(17 * var(--p));
+      border-radius: 999px;
+      font-size: calc(10.4 * var(--p));
+      line-height: 1;
+      white-space: nowrap;
+      transition:
+        transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.24s ease,
+        background-color 0.24s ease,
+        border-color 0.24s ease;
+    }
+
+    .btn-primary {
+      background: var(--text-display);
+      color: var(--btn-dark-text);
+      box-shadow: 0 2px 14px rgba(255, 255, 255, 0.08);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow:
+        0 0 24px rgba(139, 92, 246, 0.7),
+        0 0 54px rgba(145, 2, 255, 0.38);
+    }
+
+    .btn-glass {
+      background: var(--glass-btn);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-primary);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .btn-glass:hover {
+      transform: translateY(-1px);
+      background: var(--glass-btn-hover);
+      border-color: var(--border-strong);
+      box-shadow: 0 0 24px rgba(139, 92, 246, 0.24);
+    }
+
+    .play-icon {
+      width: calc(10.5 * var(--p));
+      height: calc(10.5 * var(--p));
+      color: var(--accent-lavender);
+      flex-shrink: 0;
+    }
+
+    /* =========================================================================
+       INTERACTIVE LIGHTWEIGHT MODAL (DEMO / ACCESS)
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(5, 5, 5, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      padding: 24px;
+      border-radius: 20px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-hairline);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8), 0 0 42px rgba(139, 92, 246, 0.16);
+      text-align: left;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .modal-eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-secondary);
+    }
+
+    .modal-close {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-interactive);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-primary);
+    }
+
+    .modal-close:hover {
+      border-color: var(--border-strong);
+      color: var(--text-display);
+    }
+
+    .modal-title {
+      margin: 0 0 8px;
+      font-size: 22px;
+      line-height: 1.25;
+      color: var(--text-display);
+    }
+
+    .modal-desc {
+      margin: 0 0 18px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+
+    .modal-input {
+      width: 100%;
+      height: 42px;
+      padding: 0 14px;
+      border-radius: 12px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 13.5px;
+      margin-bottom: 12px;
+    }
+
+    .modal-input:focus {
+      outline: none;
+      border-color: var(--accent-primary);
+    }
+
+    .modal-submit {
+      width: 100%;
+      height: 42px;
+      border-radius: 999px;
+      background: var(--cta-gradient);
+      color: var(--text-display);
+      font-size: 13.5px;
+      transition: box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    .modal-submit:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 24px rgba(139, 92, 246, 0.5);
+    }
+
+    .modal-status {
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: var(--status-positive);
+      min-height: 18px;
+    }
+
+    /* =========================================================================
+       PHONES & TABLETS (FLUID RESPONSIVE LAYOUT)
+       ========================================================================= */
+    @media (max-width: 899px), (max-aspect-ratio: 11 / 10) {
+      .nav-wrap {
+        padding-top: 16px;
+      }
+
+      .nav {
+        width: 100%;
+        padding: 0 20px;
+      }
+
+      .brand {
+        gap: 9px;
+        font-size: clamp(1.2rem, 4.2vw, 1.5rem);
+      }
+
+      .brand-mark {
+        width: clamp(22px, 5.2vw, 26px);
+        height: clamp(22px, 5.2vw, 26px);
+      }
+
+      .nav-links,
+      .login-btn {
+        display: none;
+      }
+
+      .burger-btn {
+        display: inline-flex;
+      }
+
+      .stage-content {
+        padding: 76px 20px clamp(130px, 24vh, 210px);
+      }
+
+      .badge {
+        gap: 8px;
+        padding: 4px 12px 4px 5px;
+        margin-bottom: 20px;
+      }
+
+      .badge-chip {
+        padding: 3px 9px;
+        font-size: clamp(0.68rem, 2.2vw, 0.78rem);
+      }
+
+      .badge-text {
+        font-size: clamp(0.74rem, 2.4vw, 0.85rem);
+      }
+
+      .badge-icon {
+        width: 13px;
+        height: 13px;
+      }
+
+      .headline {
+        font-size: clamp(1.75rem, 6.4vw, 3.1rem);
+        line-height: clamp(2.15rem, 7.8vw, 3.7rem);
+      }
+
+      .subline {
+        margin-top: 16px;
+        max-width: 520px;
+        font-size: clamp(0.84rem, 2.5vw, 1rem);
+      }
+
+      .cta-row {
+        margin-top: 24px;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .btn {
+        height: 42px;
+        padding: 0 22px;
+        font-size: clamp(0.84rem, 2.4vw, 0.95rem);
+        gap: 8px;
+      }
+
+      .play-icon {
+        width: 13px;
+        height: 13px;
+      }
+
+      .glow-stage {
+        width: max(145vw, 720px);
+        height: auto;
+        aspect-ratio: 906 / 515;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      .glow-video {
+        display: none !important;
+      }
+      .btn,
+      .nav-links a,
+      .login-btn,
+      .bento-card,
+      .pricing-card,
+      .resource-card,
+      .reveal {
+        transition: none !important;
+        transform: none !important;
+        opacity: 1 !important;
+      }
+    }
+
+    /* =========================================================================
+       BELOW-THE-FOLD LANDING PAGE ARCHITECTURE
+       ========================================================================= */
+    .landing-body {
+      position: relative;
+      background-color: var(--bg-canvas);
+      z-index: 5;
+    }
+
+    .section {
+      position: relative;
+      padding: 104px 0;
+    }
+
+    .section--compact {
+      padding: 72px 0;
+    }
+
+    .section-divider {
+      height: 1px;
+      width: min(1120px, calc(100% - 48px));
+      margin: 0 auto;
+      background: linear-gradient(90deg, rgba(139, 92, 246, 0) 0%, rgba(139, 92, 246, 0.28) 50%, rgba(139, 92, 246, 0) 100%);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .section-header {
+      max-width: 680px;
+      margin: 0 auto 56px;
+      text-align: center;
+    }
+
+    .section-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--glass-badge);
+      border: 1px solid var(--border-hairline);
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-lavender);
+      margin-bottom: 16px;
+    }
+
+    .section-eyebrow-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-primary);
+      box-shadow: 0 0 10px var(--accent-primary);
+    }
+
+    .section-title {
+      margin: 0 0 16px;
+      font-size: clamp(1.85rem, 3.6vw, 2.75rem);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: var(--text-display);
+      font-weight: 400;
+    }
+
+    .gradient-text {
+      background: linear-gradient(135deg, #FFFFFF 15%, #C4B5FD 55%, #8B5CF6 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .section-desc {
+      margin: 0 auto;
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.65;
+      color: var(--text-muted);
+    }
+
+    .body-copy {
+      font-family: var(--font-sans);
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* =========================================================================
+       ECOSYSTEM CAPABILITY TICKER / STRIP
+       ========================================================================= */
+    .ecosystem-strip {
+      padding: 34px 0 42px;
+      border-top: 1px solid rgba(139, 92, 246, 0.14);
+      background: linear-gradient(180deg, rgba(139, 92, 246, 0.06) 0%, rgba(5, 5, 5, 0) 100%);
+    }
+
+    .ecosystem-label {
+      text-align: center;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-subtle);
+      margin-bottom: 20px;
+    }
+
+    .ecosystem-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .eco-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-hairline);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+
+    .eco-pill svg {
+      width: 15px;
+      height: 15px;
+      color: var(--accent-secondary);
+      flex-shrink: 0;
+    }
+
+    /* =========================================================================
+       INTERACTIVE ADAPTIVE WORKSPACE PREVIEW
+       ========================================================================= */
+    .workspace-shell {
+      position: relative;
+      border-radius: 24px;
+      background: linear-gradient(180deg, rgba(20, 20, 27, 0.9) 0%, rgba(12, 12, 16, 0.96) 100%);
+      border: 1px solid var(--border-hairline);
+      box-shadow:
+        0 30px 90px rgba(0, 0, 0, 0.75),
+        0 0 80px rgba(139, 92, 246, 0.12);
+      overflow: hidden;
+    }
+
+    .workspace-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border-hairline);
+      background: rgba(5, 5, 5, 0.55);
+      flex-wrap: wrap;
+    }
+
+    .window-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .window-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(245, 244, 250, 0.18);
+    }
+
+    .window-dot:first-child { background: rgba(240, 59, 42, 0.65); }
+    .window-dot:nth-child(2) { background: rgba(167, 139, 250, 0.65); }
+    .window-dot:nth-child(3) { background: rgba(69, 181, 88, 0.65); }
+
+    .workspace-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      flex-wrap: wrap;
+    }
+
+    .ws-tab {
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .ws-tab:hover {
+      color: var(--text-primary);
+    }
+
+    .ws-tab[aria-selected="true"] {
+      background: var(--cta-gradient);
+      color: var(--text-display);
+      box-shadow: 0 0 18px rgba(139, 92, 246, 0.45);
+    }
+
+    .ws-live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      color: var(--accent-lavender);
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--status-positive);
+      box-shadow: 0 0 10px var(--status-positive);
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 240px 1fr 270px;
+      min-height: 410px;
+    }
+
+    .ws-sidebar {
+      padding: 20px;
+      border-right: 1px solid var(--border-hairline);
+      background: rgba(5, 5, 5, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .ws-group-title {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-subtle);
+      margin-bottom: 8px;
+    }
+
+    .ws-item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ws-list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      color: var(--text-muted);
+      background: transparent;
+      border: 1px solid transparent;
+    }
+
+    .ws-list-item.active {
+      background: rgba(139, 92, 246, 0.12);
+      border-color: var(--border-hairline);
+      color: var(--text-primary);
+    }
+
+    .ws-tag {
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(139, 92, 246, 0.18);
+      color: var(--accent-lavender);
+    }
+
+    .ws-main {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .ws-panel {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+      height: 100%;
+    }
+
+    .ws-panel.active {
+      display: flex;
+    }
+
+    .ws-prompt-bubble {
+      align-self: flex-end;
+      max-width: 85%;
+      padding: 12px 16px;
+      border-radius: 16px 16px 4px 16px;
+      background: rgba(139, 92, 246, 0.16);
+      border: 1px solid var(--border-strong);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--text-primary);
+    }
+
+    .ws-response-card {
+      padding: 18px;
+      border-radius: 16px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      font-family: var(--font-sans);
+    }
+
+    .ws-response-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(139, 92, 246, 0.12);
+      font-size: 12px;
+      color: var(--accent-secondary);
+    }
+
+    .ws-response-body {
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .ws-response-body strong {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .ws-code-snippet {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #09090D;
+      border: 1px solid rgba(139, 92, 246, 0.15);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--accent-lavender);
+      overflow-x: auto;
+    }
+
+    .ws-composer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      color: var(--text-subtle);
+    }
+
+    .ws-composer-action {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-interactive);
+      border: 1px solid var(--border-hairline);
+      color: var(--accent-lavender);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .ws-inspector {
+      padding: 20px;
+      border-left: 1px solid var(--border-hairline);
+      background: rgba(5, 5, 5, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .ws-metric-card {
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-hairline);
+      font-family: var(--font-sans);
+    }
+
+    .ws-metric-label {
+      font-size: 11px;
+      color: var(--text-subtle);
+      margin-bottom: 4px;
+    }
+
+    .ws-metric-val {
+      font-family: var(--font-display);
+      font-size: 18px;
+      color: var(--text-display);
+    }
+
+    .ws-metric-sub {
+      font-size: 11.5px;
+      color: var(--status-positive);
+      margin-top: 3px;
+    }
+
+    /* =========================================================================
+       FEATURES BENTO GRID
+       ========================================================================= */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 18px;
+    }
+
+    .bento-card {
+      position: relative;
+      grid-column: span 4;
+      padding: 28px;
+      border-radius: 22px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      overflow: hidden;
+      transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .bento-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(420px circle at top right, rgba(139, 92, 246, 0.12), transparent 60%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+
+    .bento-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 36px rgba(139, 92, 246, 0.12);
+    }
+
+    .bento-card:hover::before {
+      opacity: 1;
+    }
+
+    .bento-card--wide {
+      grid-column: span 8;
+    }
+
+    .bento-card--half {
+      grid-column: span 6;
+    }
+
+    .bento-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: rgba(139, 92, 246, 0.14);
+      border: 1px solid var(--border-hairline);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-lavender);
+    }
+
+    .bento-icon svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .bento-title {
+      margin: 0 0 8px;
+      font-size: 20px;
+      line-height: 1.3;
+      color: var(--text-display);
+      font-weight: 400;
+    }
+
+    .bento-desc {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+
+    .routing-visual {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding-top: 8px;
+    }
+
+    .route-node {
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      font-family: var(--font-sans);
+    }
+
+    .route-node-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .route-node-meta {
+      font-size: 11.5px;
+      color: var(--accent-secondary);
+    }
+
+    .mcp-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .mcp-chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      color: var(--accent-lavender);
+    }
+
+    /* =========================================================================
+       EXECUTION PIPELINE (3 STEPS)
+       ========================================================================= */
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .pipeline-step {
+      position: relative;
+      padding: 28px;
+      border-radius: 20px;
+      background: linear-gradient(180deg, rgba(20, 20, 27, 0.72) 0%, rgba(12, 12, 16, 0.92) 100%);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(139, 92, 246, 0.16);
+      border: 1px solid var(--border-strong);
+      font-size: 12px;
+      color: var(--accent-lavender);
+      margin-bottom: 16px;
+    }
+
+    .step-title {
+      margin: 0 0 10px;
+      font-size: 19px;
+      color: var(--text-display);
+      font-weight: 400;
+    }
+
+    .step-desc {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================================
+       RESOURCES SECTION
+       ========================================================================= */
+    .resources-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .resource-card {
+      padding: 26px;
+      border-radius: 20px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      transition: border-color 0.24s ease, transform 0.24s ease;
+    }
+
+    .resource-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+
+    .resource-type {
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-secondary);
+      margin-bottom: 10px;
+    }
+
+    .resource-title {
+      margin: 0 0 10px;
+      font-size: 19px;
+      line-height: 1.3;
+      color: var(--text-display);
+      font-weight: 400;
+    }
+
+    .resource-desc {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+
+    .resource-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--accent-lavender);
+    }
+
+    .resource-link:hover {
+      color: var(--text-display);
+    }
+
+    /* =========================================================================
+       PRICING SECTION
+       ========================================================================= */
+    .billing-toggle-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 42px;
+      font-family: var(--font-sans);
+      font-size: 14px;
+    }
+
+    .billing-toggle {
+      display: inline-flex;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .billing-btn {
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .billing-btn.active {
+      background: var(--cta-gradient);
+      color: var(--text-display);
+    }
+
+    .save-badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(69, 181, 88, 0.15);
+      border: 1px solid rgba(69, 181, 88, 0.35);
+      color: var(--status-positive);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .pricing-card {
+      position: relative;
+      padding: 30px;
+      border-radius: 22px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+      transition: border-color 0.25s ease, transform 0.25s ease;
+    }
+
+    .pricing-card--featured {
+      background: linear-gradient(180deg, rgba(139, 92, 246, 0.14) 0%, rgba(12, 12, 16, 0.98) 45%);
+      border-color: var(--border-strong);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 48px rgba(139, 92, 246, 0.18);
+    }
+
+    .plan-badge {
+      position: absolute;
+      top: 24px;
+      right: 24px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--cta-gradient);
+      color: var(--text-display);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .plan-name {
+      margin: 0 0 8px;
+      font-size: 21px;
+      color: var(--text-display);
+      font-weight: 400;
+    }
+
+    .plan-tagline {
+      margin: 0 0 20px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .plan-price-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+
+    .plan-price {
+      font-size: 38px;
+      line-height: 1;
+      color: var(--text-display);
+    }
+
+    .plan-period {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      color: var(--text-subtle);
+    }
+
+    .plan-features {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      color: var(--text-primary);
+    }
+
+    .plan-features li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .plan-features svg {
+      width: 16px;
+      height: 16px;
+      color: var(--accent-secondary);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .plan-cta {
+      width: 100%;
+      height: 44px;
+      border-radius: 999px;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .plan-cta--primary {
+      background: var(--cta-gradient);
+      color: var(--text-display);
+    }
+
+    .plan-cta--primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 26px rgba(139, 92, 246, 0.55);
+    }
+
+    .plan-cta--ghost {
+      background: var(--surface-interactive);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-primary);
+    }
+
+    .plan-cta--ghost:hover {
+      border-color: var(--border-strong);
+      background: rgba(139, 92, 246, 0.14);
+    }
+
+    /* =========================================================================
+       HELP & FAQ SECTION
+       ========================================================================= */
+    .help-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 0.9fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .faq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .faq-item {
+      border-radius: 16px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-hairline);
+      overflow: hidden;
+      transition: border-color 0.2s ease;
+    }
+
+    .faq-item[data-open="true"] {
+      border-color: var(--border-strong);
+    }
+
+    .faq-trigger {
+      width: 100%;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      font-size: 16px;
+      color: var(--text-display);
+    }
+
+    .faq-chevron {
+      width: 18px;
+      height: 18px;
+      color: var(--accent-secondary);
+      flex-shrink: 0;
+      transition: transform 0.24s ease;
+    }
+
+    .faq-item[data-open="true"] .faq-chevron {
+      transform: rotate(180deg);
+    }
+
+    .faq-answer {
+      display: none;
+      padding: 0 20px 18px;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--text-muted);
+    }
+
+    .faq-item[data-open="true"] .faq-answer {
+      display: block;
+    }
+
+    .help-callout {
+      padding: 30px;
+      border-radius: 22px;
+      background: linear-gradient(160deg, rgba(139, 92, 246, 0.16) 0%, rgba(12, 12, 16, 0.98) 65%);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .help-callout-title {
+      margin: 0;
+      font-size: 22px;
+      color: var(--text-display);
+      font-weight: 400;
+    }
+
+    .help-callout-desc {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================================
+       FINAL CONVERSION BANNER & FOOTER
+       ========================================================================= */
+    .final-cta-card {
+      position: relative;
+      padding: 64px 36px;
+      border-radius: 28px;
+      text-align: center;
+      background:
+        radial-gradient(65% 110% at 50% 100%, rgba(145, 2, 255, 0.32) 0%, rgba(139, 92, 246, 0.12) 45%, rgba(12, 12, 16, 0.96) 100%);
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+    }
+
+    .final-cta-title {
+      margin: 0 0 14px;
+      font-size: clamp(1.9rem, 3.8vw, 2.8rem);
+      line-height: 1.15;
+      color: var(--text-display);
+      font-weight: 400;
+    }
+
+    .final-cta-desc {
+      margin: 0 auto 28px;
+      max-width: 560px;
+      font-family: var(--font-sans);
+      font-size: 15.5px;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+
+    .final-cta-actions {
+      display: inline-flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .btn-lg-primary {
+      height: 46px;
+      padding: 0 26px;
+      border-radius: 999px;
+      background: var(--text-display);
+      color: var(--btn-dark-text);
+      font-size: 14.5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-lg-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 28px rgba(139, 92, 246, 0.7), 0 0 60px rgba(145, 2, 255, 0.35);
+    }
+
+    .btn-lg-glass {
+      height: 46px;
+      padding: 0 24px;
+      border-radius: 999px;
+      background: var(--glass-btn);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-primary);
+      font-size: 14.5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .btn-lg-glass:hover {
+      transform: translateY(-1px);
+      border-color: var(--border-strong);
+      background: var(--glass-btn-hover);
+    }
+
+    .site-footer {
+      border-top: 1px solid var(--border-hairline);
+      padding: 60px 0 36px;
+      background: #040406;
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 1.5fr repeat(3, 1fr);
+      gap: 36px;
+      margin-bottom: 44px;
+    }
+
+    .footer-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 20px;
+      color: var(--text-display);
+      margin-bottom: 12px;
+    }
+
+    .footer-tagline {
+      margin: 0 0 18px;
+      max-width: 290px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-hairline);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      color: var(--text-primary);
+    }
+
+    .footer-col-title {
+      margin: 0 0 14px;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent-lavender);
+      font-weight: 400;
+    }
+
+    .footer-links {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    .footer-links a:hover,
+    .footer-links button:hover {
+      color: var(--text-display);
+    }
+
+    .footer-bottom {
+      padding-top: 24px;
+      border-top: 1px solid rgba(139, 92, 246, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      color: var(--text-subtle);
+    }
+
+    /* Interactive Demo Walkthrough inside Modal */
+    .modal-card--wide {
+      max-width: 580px;
+    }
+
+    .demo-preview {
+      display: none;
+      margin-bottom: 18px;
+      padding: 16px;
+      border-radius: 14px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      font-family: var(--font-sans);
+    }
+
+    .demo-preview.active {
+      display: block;
+    }
+
+    .demo-steps {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .demo-step-btn {
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--surface-interactive);
+      border: 1px solid var(--border-hairline);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .demo-step-btn.active {
+      background: rgba(139, 92, 246, 0.22);
+      border-color: var(--border-strong);
+      color: var(--text-display);
+    }
+
+    .demo-step-text {
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    /* =========================================================================
+       RESPONSIVE BREAKPOINTS FOR BELOW-THE-FOLD SECTIONS
+       ========================================================================= */
+    @media (max-width: 960px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .ws-sidebar,
+      .ws-inspector {
+        border-right: 0;
+        border-left: 0;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .ws-inspector {
+        border-bottom: 0;
+        border-top: 1px solid var(--border-hairline);
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .bento-card,
+      .bento-card--wide,
+      .bento-card--half {
+        grid-column: span 6;
+      }
+
+      .pipeline-grid,
+      .resources-grid,
+      .pricing-grid,
+      .help-grid,
+      .footer-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .section {
+        padding: 68px 0;
+      }
+
+      .bento-card,
+      .bento-card--wide,
+      .bento-card--half {
+        grid-column: span 12;
+      }
+
+      .routing-visual,
+      .ws-inspector {
+        grid-template-columns: 1fr;
+      }
+
+      .final-cta-card {
+        padding: 44px 22px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Navigation -->
+  <header class="nav-wrap" id="siteHeader">
+    <nav class="nav" aria-label="Primary navigation">
+      <a href="#top" class="brand" data-anim="nav">
+        <!-- Round white mark with four-directional IYAAL geometric cut-out -->
+        <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <circle cx="16" cy="16" r="15" fill="#F5F4FA"/>
+          <!-- Four-directional geometric cut-out -->
+          <path d="M16 4.5L19.1 10.6L16 12.6L12.9 10.6Z" fill="#050505"/>
+          <path d="M27.5 16L21.4 19.1L19.4 16L21.4 12.9Z" fill="#050505"/>
+          <path d="M16 27.5L12.9 21.4L16 19.4L19.1 21.4Z" fill="#050505"/>
+          <path d="M4.5 16L10.6 12.9L12.6 16L10.6 19.1Z" fill="#050505"/>
+          <!-- Electric violet center nexus -->
+          <path d="M16 11.4L20.6 16L16 20.6L11.4 16Z" fill="#8B5CF6"/>
+          <path d="M16 13.6L18.4 16L16 18.4L13.6 16Z" fill="#F5F4FA" opacity="0.9"/>
+        </svg>
+        <span>IYAAL AI</span>
+      </a>
+
+      <div class="nav-links" data-anim="nav">
+        <a href="#start" aria-current="page" data-nav-link>Start</a>
+        <a href="#features" data-nav-link>Features</a>
+        <a href="#resources" data-nav-link>Resources</a>
+        <a href="#help" data-nav-link>Help</a>
+        <a href="#pricing" data-nav-link>Pricing</a>
+      </div>
+
+      <button type="button" class="login-btn" data-anim="nav" data-action="modal" data-mode="login">
+        <svg class="login-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 21a8 8 0 0 0-16 0"/>
+          <circle cx="12" cy="8" r="4"/>
+        </svg>
+        <span>Log in</span>
+      </button>
+
+      <button
+        type="button"
+        class="burger-btn"
+        id="burgerBtn"
+        aria-expanded="false"
+        aria-controls="mobileMenu"
+        aria-label="Open navigation menu"
+        data-anim="nav"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16"/>
+        </svg>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Mobile & Tablet Glass Dropdown Menu -->
+  <div class="mobile-menu" id="mobileMenu" role="dialog" aria-label="Mobile navigation">
+    <a href="#start" data-mobile-link>Start</a>
+    <a href="#features" data-mobile-link>Features</a>
+    <a href="#resources" data-mobile-link>Resources</a>
+    <a href="#help" data-mobile-link>Help</a>
+    <a href="#pricing" data-mobile-link>Pricing</a>
+    <div class="mobile-menu-divider" role="separator"></div>
+    <button type="button" data-action="modal" data-mode="login">Log in</button>
+  </div>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <!-- Violet floor luminescence beneath the solar ring -->
+      <div class="floor-glow" aria-hidden="true"></div>
+
+      <!-- Bottom-pinned glow plate + 4s loop motion (no glow drawn in code) -->
+      <div class="glow-stage" aria-hidden="true">
+        <img
+          class="glow-plate"
+          src="https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/7e2a7695-c32b-4179-9c90-cae865819272.jpg"
+          alt=""
+          width="1663"
+          height="940"
+          decoding="async"
+          fetchpriority="high"
+        >
+        <video
+          id="glowVideo"
+          class="glow-video"
+          src="https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/6ad9485f-ab40-444b-bd3c-40dcb9bd0e2f.mp4"
+          muted
+          loop
+          playsinline
+          autoplay
+          preload="auto"
+          aria-hidden="true"
+        ></video>
+      </div>
+
+      <!-- Centered Hero Copy & CTAs -->
+      <div class="stage-content">
+        <div class="badge" data-anim="badge">
+          <span class="badge-chip">New</span>
+          <span class="badge-text">Adaptive AI Layer</span>
+          <svg class="badge-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4Z"/>
+          </svg>
+        </div>
+
+        <h1 class="headline" id="hero-title">
+          <span class="line-clip">
+            <span class="line-text" data-anim="headline-1">Empowering teams with</span>
+          </span>
+          <span class="line-clip">
+            <span class="line-text" data-anim="headline-2">adaptive AI intelligence</span>
+          </span>
+        </h1>
+
+        <p class="subline" data-anim="subline">
+          IYAAL AI unifies conversations, specialized agents, deep research, and MCP tools<br>
+          in one adaptive workspace built for reliable real-world execution.
+        </p>
+
+        <div class="cta-row">
+          <button type="button" class="btn btn-primary" data-anim="btn-1" data-action="modal" data-mode="start">
+            Start Free
+          </button>
+          <button type="button" class="btn btn-glass" data-anim="btn-2" data-action="modal" data-mode="demo">
+            <svg class="play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M7 5.25c0-.95 1.04-1.53 1.85-1.03l10.6 6.75a1.2 1.2 0 0 1 0 2.06l-10.6 6.75A1.2 1.2 0 0 1 7 18.75V5.25Z"/>
+            </svg>
+            <span>Watch Demo</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div class="landing-body">
+      <!-- Ecosystem Capability Strip -->
+      <section class="ecosystem-strip" id="start" aria-label="Unified AI Layer Capabilities">
+        <div class="container">
+          <p class="ecosystem-label">One Adaptive Layer Across Your Entire AI Stack</p>
+          <div class="ecosystem-pills">
+            <span class="eco-pill">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/></svg>
+              Multi-Model Routing
+            </span>
+            <span class="eco-pill">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="3"/><path d="M8 21h8M12 18v3"/></svg>
+              Autonomous Agents
+            </span>
+            <span class="eco-pill">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              Deep Research
+            </span>
+            <span class="eco-pill">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 1 1 0 10h-2M8 12h8"/></svg>
+              MCP Servers
+            </span>
+            <span class="eco-pill">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h14"/></svg>
+              Persistent Projects
+            </span>
+            <span class="eco-pill">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg>
+              Live Code &amp; Artifacts
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Interactive Workspace Preview -->
+      <section class="section section--compact" aria-labelledby="workspace-heading">
+        <div class="container">
+          <div class="section-header reveal">
+            <div class="section-eyebrow">
+              <span class="section-eyebrow-dot" aria-hidden="true"></span>
+              <span>Unified Workspace</span>
+            </div>
+            <h2 class="section-title" id="workspace-heading">
+              See the <span class="gradient-text">Adaptive Layer</span> in action
+            </h2>
+            <p class="section-desc">
+              Switch between unified conversations, parallel agent runs, citation-backed deep research, and live MCP tool execution without leaving your project context.
+            </p>
+          </div>
+
+          <div class="workspace-shell reveal">
+            <div class="workspace-topbar">
+              <div class="window-dots" aria-hidden="true">
+                <span class="window-dot"></span>
+                <span class="window-dot"></span>
+                <span class="window-dot"></span>
+              </div>
+
+              <div class="workspace-tabs" role="tablist" aria-label="Workspace capability views">
+                <button type="button" class="ws-tab" role="tab" aria-selected="true" aria-controls="ws-panel-chat" id="ws-tab-chat" data-ws-tab="chat">Unified Chat</button>
+                <button type="button" class="ws-tab" role="tab" aria-selected="false" aria-controls="ws-panel-agents" id="ws-tab-agents" data-ws-tab="agents">Agent Swarm</button>
+                <button type="button" class="ws-tab" role="tab" aria-selected="false" aria-controls="ws-panel-research" id="ws-tab-research" data-ws-tab="research">Deep Research</button>
+                <button type="button" class="ws-tab" role="tab" aria-selected="false" aria-controls="ws-panel-mcp" id="ws-tab-mcp" data-ws-tab="mcp">MCP Tools</button>
+              </div>
+
+              <div class="ws-live-badge">
+                <span class="pulse-dot" aria-hidden="true"></span>
+                <span>Adaptive Router Active</span>
+              </div>
+            </div>
+
+            <div class="workspace-grid">
+              <aside class="ws-sidebar" aria-label="Workspace projects and routes">
+                <div>
+                  <div class="ws-group-title">Active Project</div>
+                  <div class="ws-item-list">
+                    <div class="ws-list-item active">
+                      <span>Q4 Platform Migration</span>
+                      <span class="ws-tag">Shared</span>
+                    </div>
+                    <div class="ws-list-item">
+                      <span>Billing API Spec</span>
+                      <span class="ws-tag">12 docs</span>
+                    </div>
+                    <div class="ws-list-item">
+                      <span>Security Audit Loop</span>
+                      <span class="ws-tag">Agent</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="ws-group-title">Connected MCPs</div>
+                  <div class="ws-item-list">
+                    <div class="ws-list-item active">
+                      <span>github-enterprise</span>
+                      <span class="ws-tag">Live</span>
+                    </div>
+                    <div class="ws-list-item">
+                      <span>postgres-prod-ro</span>
+                      <span class="ws-tag">Ready</span>
+                    </div>
+                    <div class="ws-list-item">
+                      <span>linear-roadmap</span>
+                      <span class="ws-tag">Ready</span>
+                    </div>
+                  </div>
+                </div>
+              </aside>
+
+              <div class="ws-main">
+                <!-- Panel 1: Unified Chat -->
+                <div class="ws-panel active" id="ws-panel-chat" role="tabpanel" aria-labelledby="ws-tab-chat">
+                  <div class="ws-prompt-bubble">
+                    Analyze our checkout latency regression in PR #412 and draft a zero-downtime caching patch.
+                  </div>
+                  <div class="ws-response-card">
+                    <div class="ws-response-meta">
+                      <span>Routed to Reasoning + Code Tier · 380ms</span>
+                      <span>Project Context: 4 files attached</span>
+                    </div>
+                    <p class="ws-response-body">
+                      <strong>Root cause isolated:</strong> <code>sessionStore.lookup()</code> performs an unindexed fallback scan on cold tokens. Switching to read-through cache keys eliminates the p99 spike while preserving session invalidation.
+                    </p>
+                    <pre class="ws-code-snippet"><code>const cached = await mcp.redis.get(`sess:${tokenHash}`);
+if (cached) return hydrateSession(cached);</code></pre>
+                  </div>
+                  <div class="ws-composer">
+                    <span>Ask anything or invoke @agent, @research, /mcp...</span>
+                    <span class="ws-composer-action">Auto-Route · Optimal</span>
+                  </div>
+                </div>
+
+                <!-- Panel 2: Agent Swarm -->
+                <div class="ws-panel" id="ws-panel-agents" role="tabpanel" aria-labelledby="ws-tab-agents">
+                  <div class="ws-prompt-bubble">
+                    Run parallel verification across auth, billing, and webhook handlers before tonight's release.
+                  </div>
+                  <div class="ws-response-card">
+                    <div class="ws-response-meta">
+                      <span>3 Specialized Agents Orchestrated · Converged</span>
+                      <span>Checkpoints Passed: 14 / 14</span>
+                    </div>
+                    <p class="ws-response-body">
+                      <strong>Planner:</strong> Split release diff into 3 isolated worktrees.<br>
+                      <strong>Security Reviewer:</strong> Verified HMAC signature timing-safe comparison on <code>/webhooks/stripe</code>.<br>
+                      <strong>Test Runner:</strong> Executed 86 integration assertions with zero regressions.
+                    </p>
+                    <pre class="ws-code-snippet"><code>[swarm] auth-audit: PASS (0.8s) | billing-guard: PASS (1.4s) | e2e-smoke: PASS (3.1s)</code></pre>
+                  </div>
+                  <div class="ws-composer">
+                    <span>Approve merge gate or inspect full agent trace...</span>
+                    <span class="ws-composer-action">Human Gate Ready</span>
+                  </div>
+                </div>
+
+                <!-- Panel 3: Deep Research -->
+                <div class="ws-panel" id="ws-panel-research" role="tabpanel" aria-labelledby="ws-tab-research">
+                  <div class="ws-prompt-bubble">
+                    Compare SOC 2 Type II evidence automation frameworks against our current CI/CD pipeline.
+                  </div>
+                  <div class="ws-response-card">
+                    <div class="ws-response-meta">
+                      <span>Deep Research Synthesizer · 24 Verified Sources</span>
+                      <span>Citation Confidence: High</span>
+                    </div>
+                    <p class="ws-response-body">
+                      <strong>Executive Synthesis:</strong> Cross-referenced internal Terraform policies with 2026 audit standards. Generating artifact-backed evidence directly in GitHub Actions reduces manual audit prep by an estimated 68% while maintaining immutable log retention.
+                    </p>
+                    <pre class="ws-code-snippet"><code>Artifact saved -> /Projects/Compliance/SOC2-Evidence-Matrix.md (18 citations linked)</code></pre>
+                  </div>
+                  <div class="ws-composer">
+                    <span>Export research brief to Project Knowledge...</span>
+                    <span class="ws-composer-action">18 Sources Cited</span>
+                  </div>
+                </div>
+
+                <!-- Panel 4: MCP Tools -->
+                <div class="ws-panel" id="ws-panel-mcp" role="tabpanel" aria-labelledby="ws-tab-mcp">
+                  <div class="ws-prompt-bubble">
+                    Query read-only Postgres for failed onboarding webhooks in the last 24h and open a Linear triage issue.
+                  </div>
+                  <div class="ws-response-card">
+                    <div class="ws-response-meta">
+                      <span>MCP Tool Execution · Scoped Read/Write Guard</span>
+                      <span>2 Servers Invoked</span>
+                    </div>
+                    <p class="ws-response-body">
+                      <strong>postgres-prod-ro:</strong> Returned 7 failed webhook deliveries tied to expired TLS callbacks on tenant <code>acme-eu</code>.<br>
+                      <strong>linear-roadmap:</strong> Created issue <strong>IYA-892</strong> assigned to Platform On-Call with sanitized payload logs.
+                    </p>
+                    <pre class="ws-code-snippet"><code>tool_call("linear.create_issue", { team: "ENG", priority: "High", ref: "IYA-892" }) -> 201 OK</code></pre>
+                  </div>
+                  <div class="ws-composer">
+                    <span>Manage scoped MCP permissions &amp; audit trails...</span>
+                    <span class="ws-composer-action">Zero-Trust Scoped</span>
+                  </div>
+                </div>
+              </div>
+
+              <aside class="ws-inspector" aria-label="Live routing telemetry">
+                <div class="ws-metric-card">
+                  <div class="ws-metric-label">Adaptive Routing</div>
+                  <div class="ws-metric-val" id="wsMetricModel">Frontier + Fast</div>
+                  <div class="ws-metric-sub" id="wsMetricCost">-42% token spend</div>
+                </div>
+                <div class="ws-metric-card">
+                  <div class="ws-metric-label">Context Grounding</div>
+                  <div class="ws-metric-val" id="wsMetricContext">99.4% Recall</div>
+                  <div class="ws-metric-sub">Project + MCP synced</div>
+                </div>
+                <div class="ws-metric-card">
+                  <div class="ws-metric-label">Execution Guard</div>
+                  <div class="ws-metric-val" id="wsMetricGuard">Verified</div>
+                  <div class="ws-metric-sub">Scoped &amp; auditable</div>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="section-divider" aria-hidden="true"></div>
+
+      <!-- Features Bento Grid -->
+      <section class="section" id="features" aria-labelledby="features-heading">
+        <div class="container">
+          <div class="section-header reveal">
+            <div class="section-eyebrow">
+              <span class="section-eyebrow-dot" aria-hidden="true"></span>
+              <span>Adaptive Ecosystem</span>
+            </div>
+            <h2 class="section-title" id="features-heading">
+              Built for <span class="gradient-text">real-world execution</span>, not single-prompt demos
+            </h2>
+            <p class="section-desc">
+              Every layer of IYAAL AI adapts to the task at hand—routing across models, coordinating specialized agents, and connecting directly to your production tools.
+            </p>
+          </div>
+
+          <div class="bento-grid">
+            <!-- Card 1: Wide -->
+            <article class="bento-card bento-card--wide reveal">
+              <div>
+                <div class="bento-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h4l3-7 4 14 3-7h2"/></svg>
+                </div>
+                <h3 class="bento-title" style="margin-top: 18px;">Adaptive Multi-Model Routing</h3>
+                <p class="bento-desc">
+                  Stop hardcoding one model for every task. IYAAL AI evaluates prompt complexity, context depth, and latency targets in milliseconds—routing routine transforms to ultra-fast tiers and deep architecture reasoning to frontier models automatically.
+                </p>
+              </div>
+              <div class="routing-visual" aria-label="Example routing tiers">
+                <div class="route-node">
+                  <div class="route-node-name">Instant Tier</div>
+                  <div class="route-node-meta">Triage, drafts &amp; summaries · &lt;180ms</div>
+                </div>
+                <div class="route-node">
+                  <div class="route-node-name">Reasoning Tier</div>
+                  <div class="route-node-meta">Architecture, code &amp; proofs · High precision</div>
+                </div>
+                <div class="route-node">
+                  <div class="route-node-name">Policy Override</div>
+                  <div class="route-node-meta">Pin models per Project or compliance rule</div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Card 2 -->
+            <article class="bento-card reveal">
+              <div>
+                <div class="bento-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><path d="M10.5 8.5 7.5 15.5M13.5 8.5l3 7"/></svg>
+                </div>
+                <h3 class="bento-title" style="margin-top: 18px;">Specialized Autonomous Agents</h3>
+                <p class="bento-desc">
+                  Delegate multi-step workflows to focused agents that plan, execute, verify results, and pause for human-in-the-loop approval before sensitive writes.
+                </p>
+              </div>
+            </article>
+
+            <!-- Card 3 -->
+            <article class="bento-card reveal">
+              <div>
+                <div class="bento-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/></svg>
+                </div>
+                <h3 class="bento-title" style="margin-top: 18px;">Deep Research &amp; Citations</h3>
+                <p class="bento-desc">
+                  Synthesize technical docs, live web sources, and internal knowledge bases into structured briefs with traceable line-by-line citations.
+                </p>
+              </div>
+            </article>
+
+            <!-- Card 4: Wide -->
+            <article class="bento-card bento-card--wide reveal">
+              <div>
+                <div class="bento-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 1 1 0 10h-2M8 12h8"/></svg>
+                </div>
+                <h3 class="bento-title" style="margin-top: 18px;">Native MCP Tool &amp; Server Layer</h3>
+                <p class="bento-desc">
+                  Connect Model Context Protocol servers in seconds with role-based permissions, read-only guards, and full audit logging across your engineering and operations stack.
+                </p>
+              </div>
+              <div class="mcp-chips">
+                <span class="mcp-chip">GitHub</span>
+                <span class="mcp-chip">PostgreSQL</span>
+                <span class="mcp-chip">Linear</span>
+                <span class="mcp-chip">Slack</span>
+                <span class="mcp-chip">Notion</span>
+                <span class="mcp-chip">Playwright</span>
+                <span class="mcp-chip">Custom REST / GraphQL</span>
+              </div>
+            </article>
+
+            <!-- Card 5: Half -->
+            <article class="bento-card bento-card--half reveal">
+              <div>
+                <div class="bento-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h6l2 2h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5Z"/></svg>
+                </div>
+                <h3 class="bento-title" style="margin-top: 18px;">Persistent Projects &amp; Shared Knowledge</h3>
+                <p class="bento-desc">
+                  Keep architectural decisions, system specs, brand voice rules, and uploaded datasets scoped to persistent Projects so your team never re-explains context.
+                </p>
+              </div>
+            </article>
+
+            <!-- Card 6: Half -->
+            <article class="bento-card bento-card--half reveal">
+              <div>
+                <div class="bento-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg>
+                </div>
+                <h3 class="bento-title" style="margin-top: 18px;">Live Code &amp; Interactive Artifacts</h3>
+                <p class="bento-desc">
+                  Generate, preview, diff, and iterate on UI components, SQL queries, architecture diagrams, and executable scripts side-by-side in a sandboxed canvas.
+                </p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <div class="section-divider" aria-hidden="true"></div>
+
+      <!-- Execution Pipeline -->
+      <section class="section section--compact" aria-labelledby="pipeline-heading">
+        <div class="container">
+          <div class="section-header reveal">
+            <div class="section-eyebrow">
+              <span class="section-eyebrow-dot" aria-hidden="true"></span>
+              <span>How It Works</span>
+            </div>
+            <h2 class="section-title" id="pipeline-heading">
+              From prompt to <span class="gradient-text">verified output</span> in three steps
+            </h2>
+          </div>
+
+          <div class="pipeline-grid">
+            <div class="pipeline-step reveal">
+              <span class="step-num">01 · Connect</span>
+              <h3 class="step-title">Ground Your Workspace</h3>
+              <p class="step-desc">
+                Link repositories, knowledge docs, and scoped MCP servers inside a persistent Project with team-wide memory and access controls.
+              </p>
+            </div>
+            <div class="pipeline-step reveal">
+              <span class="step-num">02 · Adapt</span>
+              <h3 class="step-title">Route &amp; Orchestrate</h3>
+              <p class="step-desc">
+                IYAAL AI dynamically selects the optimal model tier and spins up specialized research, coding, or verification agents as needed.
+              </p>
+            </div>
+            <div class="pipeline-step reveal">
+              <span class="step-num">03 · Ship</span>
+              <h3 class="step-title">Verify &amp; Deliver</h3>
+              <p class="step-desc">
+                Inspect cited evidence, run sandboxed checks, approve gated MCP actions, and export production-ready artifacts directly to your tools.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="section-divider" aria-hidden="true"></div>
+
+      <!-- Resources Section -->
+      <section class="section" id="resources" aria-labelledby="resources-heading">
+        <div class="container">
+          <div class="section-header reveal">
+            <div class="section-eyebrow">
+              <span class="section-eyebrow-dot" aria-hidden="true"></span>
+              <span>Documentation &amp; Guides</span>
+            </div>
+            <h2 class="section-title" id="resources-heading">
+              Engineering <span class="gradient-text">resources &amp; playbooks</span>
+            </h2>
+            <p class="section-desc">
+              Practical architecture blueprints, MCP server templates, and evaluation frameworks built for production teams.
+            </p>
+          </div>
+
+          <div class="resources-grid">
+            <article class="resource-card reveal">
+              <div>
+                <div class="resource-type">Architecture Guide</div>
+                <h3 class="resource-title">Multi-Model Routing &amp; Fallback Patterns</h3>
+                <p class="resource-desc">
+                  Learn how to balance reasoning accuracy, p95 latency, and token budgets using dynamic complexity classifiers and policy overrides.
+                </p>
+              </div>
+              <button type="button" class="resource-link" data-action="modal" data-mode="resources">
+                <span>Read Architecture Guide</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+              </button>
+            </article>
+
+            <article class="resource-card reveal">
+              <div>
+                <div class="resource-type">MCP Directory</div>
+                <h3 class="resource-title">Scoped MCP Connector Blueprints</h3>
+                <p class="resource-desc">
+                  Production-ready Model Context Protocol manifests for GitHub, Postgres, Linear, and internal APIs with zero-trust read/write scopes.
+                </p>
+              </div>
+              <button type="button" class="resource-link" data-action="modal" data-mode="resources">
+                <span>Browse MCP Templates</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+              </button>
+            </article>
+
+            <article class="resource-card reveal">
+              <div>
+                <div class="resource-type">Eval Playbook</div>
+                <h3 class="resource-title">Deterministic Agent Verification</h3>
+                <p class="resource-desc">
+                  Build regression suites, citation audits, and gated human-review checkpoints so autonomous workflows stay reliable as prompts evolve.
+                </p>
+              </div>
+              <button type="button" class="resource-link" data-action="modal" data-mode="resources">
+                <span>Get Eval Playbook</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+              </button>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <div class="section-divider" aria-hidden="true"></div>
+
+      <!-- Pricing Section -->
+      <section class="section" id="pricing" aria-labelledby="pricing-heading">
+        <div class="container">
+          <div class="section-header reveal">
+            <div class="section-eyebrow">
+              <span class="section-eyebrow-dot" aria-hidden="true"></span>
+              <span>Simple Pricing</span>
+            </div>
+            <h2 class="section-title" id="pricing-heading">
+              Start free, scale with <span class="gradient-text">your team</span>
+            </h2>
+            <p class="section-desc">
+              Begin with core unified chat and adaptive routing at zero cost. Upgrade only when your team scales autonomous agents and shared workspaces.
+            </p>
+          </div>
+
+          <div class="billing-toggle-wrap reveal">
+            <div class="billing-toggle" role="group" aria-label="Billing cycle">
+              <button type="button" class="billing-btn active" data-billing="annual" aria-pressed="true">Annual</button>
+              <button type="button" class="billing-btn" data-billing="monthly" aria-pressed="false">Monthly</button>
+            </div>
+            <span class="save-badge">Save 20% annually</span>
+          </div>
+
+          <div class="pricing-grid">
+            <!-- Starter -->
+            <article class="pricing-card reveal">
+              <div>
+                <h3 class="plan-name">Starter</h3>
+                <p class="plan-tagline">For individuals exploring unified chat and adaptive routing.</p>
+                <div class="plan-price-row">
+                  <span class="plan-price" data-price-annual="$0" data-price-monthly="$0">$0</span>
+                  <span class="plan-period">/ forever</span>
+                </div>
+                <ul class="plan-features">
+                  <li>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 13 4 4L19 7"/></svg>
+                    <span>Adaptive multi-model routing</span>
+                  </li>
+                  <li>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 13 4 4L19 7"/></svg>
+                    <span>Up to 3 persistent Projects</span>
+                  </li>
+                  <li>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 13 4 4L19 7"/></svg>
+                    <span>Community MCP tool connectors</span>
+                  </li>
+                  <li>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 13 4 4L19 7"/></svg>
+                    <span>Live code &amp; artifact previews</span>
+                  </li>
+                </ul>
+              </div>
+              <button type="button" class="plan-cta plan-cta--ghost" data-action="modal" data-mode="start">Start Free</button>
+            </article>
+
+            <!-- Pro Team (Featured) -->
+            <article class="pricing-card pricing-card--featured reveal">
+              <span class="plan-badge">Most Popular</span>
+              <div>
+                <h3 class="plan-name">Pro Team</h3>
+                <p class="plan-tagline">For engineering and product teams shipping with agents &amp; MCPs.</p>
+                <div class="plan-price-row">
+                  <span class="plan-price" data-price-annual="$19" data-price-monthly="$24">$19</span>
+                  <span class="plan-period" data-period-annual="/ seat / mo · billed annually" data-period-monthly="/ seat / mo">/ seat / mo · billed annually</span>
+                </div>
+                <ul class="plan-features">
+                  <li>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 13 4 4L19 7"/></svg>
+                    <span>Unlimited Projects &amp; Shared Knowledge</span>
+                  </li>
+                  <li>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 13 4 4L19 7"/></svg>
+                    <span>Autonomous Agent Swarms &amp; Deep Research</span>
+                  </li>
+                  <li>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 13 4 4L19 7"/></svg>
+                    <span>Custom private MCP servers &amp; RBAC</span>
+                  </li>
+                  <li>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 13 4 4L19 7"/></svg>
+                    <span>Priority routing &amp; team usage analytics</span>
+                  </li>
+                </ul>
+              </div>
+              <button type="button" class="plan-cta plan-cta--primary" data-action="modal" data-mode="pro">Start Team Trial</button>
+            </article>
+
+            <!-- Enterprise -->
+            <article class="pricing-card reveal">
+              <div>
+                <h3 class="plan-name">Enterprise</h3>
+                <p class="plan-tagline">For organizations requiring governance, VPC isolation, and SLAs.</p>
+                <div class="plan-price-row">
+                  <span class="plan-price">Custom</span>
+                  <span class="plan-period">/ organization</span>
+                </div>
+                <ul class="plan-features">
+                  <li>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 13 4 4L19 7"/></svg>
+                    <span>Dedicated VPC or self-hosted deployment</span>
+                  </li>
+                  <li>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 13 4 4L19 7"/></svg>
+                    <span>SSO / SAML, SCIM &amp; immutable audit logs</span>
+                  </li>
+                  <li>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 13 4 4L19 7"/></svg>
+                    <span>Custom model routing &amp; zero-data-retention</span>
+                  </li>
+                  <li>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 13 4 4L19 7"/></svg>
+                    <span>Dedicated Solutions Architect &amp; 99.9% SLA</span>
+                  </li>
+                </ul>
+              </div>
+              <button type="button" class="plan-cta plan-cta--ghost" data-action="modal" data-mode="help">Contact Solutions</button>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <div class="section-divider" aria-hidden="true"></div>
+
+      <!-- Help & FAQ Section -->
+      <section class="section" id="help" aria-labelledby="help-heading">
+        <div class="container">
+          <div class="section-header reveal">
+            <div class="section-eyebrow">
+              <span class="section-eyebrow-dot" aria-hidden="true"></span>
+              <span>Help &amp; Architecture Support</span>
+            </div>
+            <h2 class="section-title" id="help-heading">
+              Questions &amp; <span class="gradient-text">technical answers</span>
+            </h2>
+            <p class="section-desc">
+              Everything teams ask before adopting IYAAL AI across engineering, research, and operations.
+            </p>
+          </div>
+
+          <div class="help-grid">
+            <div class="faq-list reveal">
+              <div class="faq-item" data-open="true">
+                <button type="button" class="faq-trigger" aria-expanded="true">
+                  <span>How does IYAAL AI's adaptive model routing work?</span>
+                  <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <div class="faq-answer">
+                  Before dispatching a prompt, IYAAL AI classifies task complexity, required tool depth, and latency constraints. Lightweight summaries route to fast low-cost models while multi-file coding, verification, and deep research route to frontier reasoning tiers—or follow explicit Project-level policy pins.
+                </div>
+              </div>
+
+              <div class="faq-item" data-open="false">
+                <button type="button" class="faq-trigger" aria-expanded="false">
+                  <span>Which MCP servers and custom tools are supported?</span>
+                  <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <div class="faq-answer">
+                  IYAAL AI supports any standard Model Context Protocol (MCP) server over stdio or Streamable HTTP—including GitHub, PostgreSQL, Linear, Slack, Playwright, and your own internal REST/GraphQL bridges—with per-tool read/write approval gates.
+                </div>
+              </div>
+
+              <div class="faq-item" data-open="false">
+                <button type="button" class="faq-trigger" aria-expanded="false">
+                  <span>How is team data isolated and secured?</span>
+                  <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <div class="faq-answer">
+                  Project knowledge, chat threads, and MCP credentials are encrypted at rest and in transit with workspace-scoped RBAC. Model calls use zero-data-retention agreements so your prompts, code, and artifacts are never used for model training.
+                </div>
+              </div>
+
+              <div class="faq-item" data-open="false">
+                <button type="button" class="faq-trigger" aria-expanded="false">
+                  <span>Can we bring our own API keys or deploy in a private VPC?</span>
+                  <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <div class="faq-answer">
+                  Yes. Pro Team supports workspace BYOK routing alongside managed credits, and Enterprise plans offer dedicated VPC or self-hosted deployments with custom model endpoints, SSO/SAML, and full audit trails.
+                </div>
+              </div>
+            </div>
+
+            <aside class="help-callout reveal">
+              <div class="bento-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </div>
+              <h3 class="help-callout-title">Need Architecture Help?</h3>
+              <p class="help-callout-desc">
+                Connect directly with our solutions engineering team for onboarding assistance, custom model routing policies, MCP server integration, or enterprise VPC reviews.
+              </p>
+              <button type="button" class="plan-cta plan-cta--primary" data-action="modal" data-mode="help">
+                Talk to Solutions Team
+              </button>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- Final Conversion Banner -->
+      <section class="section section--compact" aria-labelledby="final-cta-heading">
+        <div class="container">
+          <div class="final-cta-card reveal">
+            <h2 class="final-cta-title" id="final-cta-heading">
+              Unify your team's <span class="gradient-text">Adaptive AI Layer</span>
+            </h2>
+            <p class="final-cta-desc">
+              Replace fragmented chat tabs and brittle scripts with one workspace built for multi-model routing, autonomous agents, and live MCP execution.
+            </p>
+            <div class="final-cta-actions">
+              <button type="button" class="btn-lg-primary" data-action="modal" data-mode="start">Start Free</button>
+              <button type="button" class="btn-lg-glass" data-action="modal" data-mode="demo">Watch Interactive Demo</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Grounded Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a href="#top" class="footer-brand">
+            <svg width="22" height="22" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <circle cx="16" cy="16" r="15" fill="#F5F4FA"/>
+              <path d="M16 4.5L19.1 10.6L16 12.6L12.9 10.6Z" fill="#050505"/>
+              <path d="M27.5 16L21.4 19.1L19.4 16L21.4 12.9Z" fill="#050505"/>
+              <path d="M16 27.5L12.9 21.4L16 19.4L19.1 21.4Z" fill="#050505"/>
+              <path d="M4.5 16L10.6 12.9L12.6 16L10.6 19.1Z" fill="#050505"/>
+              <path d="M16 11.4L20.6 16L16 20.6L11.4 16Z" fill="#8B5CF6"/>
+              <path d="M16 13.6L18.4 16L16 18.4L13.6 16Z" fill="#F5F4FA" opacity="0.9"/>
+            </svg>
+            <span>IYAAL AI</span>
+          </a>
+          <p class="footer-tagline">
+            Intelligence, Your Adaptive AI Layer. Unified conversations, agents, deep research, and MCP tools in one workspace.
+          </p>
+          <span class="status-pill">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span>All systems operational</span>
+          </span>
+        </div>
+
+        <div>
+          <h3 class="footer-col-title">Platform</h3>
+          <ul class="footer-links">
+            <li><a href="#start">Adaptive Workspace</a></li>
+            <li><a href="#features">Multi-Model Routing</a></li>
+            <li><a href="#features">Autonomous Agents</a></li>
+            <li><a href="#features">MCP Tool Layer</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="footer-col-title">Resources</h3>
+          <ul class="footer-links">
+            <li><a href="#resources">Architecture Guides</a></li>
+            <li><a href="#resources">MCP Directory</a></li>
+            <li><a href="#resources">Eval Playbooks</a></li>
+            <li><a href="#pricing">Team Pricing</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="footer-col-title">Access</h3>
+          <ul class="footer-links">
+            <li><button type="button" data-action="modal" data-mode="start">Start Free</button></li>
+            <li><button type="button" data-action="modal" data-mode="demo">Watch Demo</button></li>
+            <li><button type="button" data-action="modal" data-mode="login">Log in</button></li>
+            <li><a href="#help">Architecture Help</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>&copy; 2026 IYAAL AI. All rights reserved.</span>
+        <span>Built with Dark Charcoal &amp; Electric Violet precision</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightweight Workspace / Demo Modal -->
+  <div class="modal-backdrop" id="actionModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card" id="modalCard">
+      <div class="modal-head">
+        <span class="modal-eyebrow" id="modalEyebrow">IYAAL AI Workspace</span>
+        <button type="button" class="modal-close" id="modalClose" aria-label="Close dialog">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <h2 class="modal-title" id="modalTitle">Start with IYAAL AI</h2>
+      <p class="modal-desc" id="modalDesc">
+        Enter your work email to launch your unified workspace with multi-model routing, persistent Projects, and MCP tools.
+      </p>
+
+      <!-- Interactive Demo Stepper (shown in demo mode) -->
+      <div class="demo-preview" id="demoPreview">
+        <div class="demo-steps" role="tablist" aria-label="Demo walkthrough steps">
+          <button type="button" class="demo-step-btn active" data-demo-step="0">1. Route</button>
+          <button type="button" class="demo-step-btn" data-demo-step="1">2. Orchestrate</button>
+          <button type="button" class="demo-step-btn" data-demo-step="2">3. MCP Execute</button>
+          <button type="button" class="demo-step-btn" data-demo-step="3">4. Artifact</button>
+        </div>
+        <p class="demo-step-text" id="demoStepText">
+          <strong>Adaptive Router:</strong> Classifies incoming prompt intent and routes to the Reasoning tier in 42ms while keeping Project files grounded in context.
+        </p>
+      </div>
+
+      <form id="modalForm">
+        <input type="email" class="modal-input" id="modalEmail" placeholder="name@company.com" required autocomplete="email">
+        <button type="submit" class="modal-submit" id="modalSubmit">Continue</button>
+        <div class="modal-status" id="modalStatus" role="status" aria-live="polite"></div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      /* =======================================================================
+         1. GLOW VIDEO FADE-IN (0.8S WHEN FIRST FRAME IS READY)
+         ======================================================================= */
+      var glowVideo = document.getElementById('glowVideo');
+      if (glowVideo) {
+        if (reducedMotion) {
+          glowVideo.pause();
+          glowVideo.removeAttribute('autoplay');
+        } else {
+          var revealVideo = function () {
+            glowVideo.classList.add('is-ready');
+          };
+
+          if (glowVideo.readyState >= 2) {
+            revealVideo();
+          } else {
+            glowVideo.addEventListener('loadeddata', revealVideo, { once: true });
+            glowVideo.addEventListener('canplay', revealVideo, { once: true });
+            glowVideo.addEventListener('playing', revealVideo, { once: true });
+          }
+
+          var playPromise = glowVideo.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(function () {});
+          }
+        }
+      }
+
+      /* =======================================================================
+         2. WEB ANIMATIONS ENTRANCE SEQUENCE (~1.9S)
+         ======================================================================= */
+      if (!reducedMotion && typeof Element.prototype.animate === 'function') {
+        var easeOut = 'cubic-bezier(0.16, 1, 0.3, 1)';
+        var navEls = document.querySelectorAll('[data-anim="nav"]');
+        var badgeEl = document.querySelector('[data-anim="badge"]');
+        var h1El = document.querySelector('[data-anim="headline-1"]');
+        var h2El = document.querySelector('[data-anim="headline-2"]');
+        var subEl = document.querySelector('[data-anim="subline"]');
+        var btn1El = document.querySelector('[data-anim="btn-1"]');
+        var btn2El = document.querySelector('[data-anim="btn-2"]');
+
+        navEls.forEach(function (el) {
+          el.animate(
+            [{ opacity: 0 }, { opacity: 1 }],
+            { duration: 600, delay: 80, easing: easeOut, fill: 'both' }
+          );
+        });
+
+        if (badgeEl) {
+          badgeEl.animate(
+            [
+              { opacity: 0, transform: 'scaleX(0.45) scaleY(0.88)' },
+              { opacity: 1, transform: 'scaleX(1) scaleY(1)' }
+            ],
+            { duration: 620, delay: 260, easing: easeOut, fill: 'both' }
+          );
+        }
+
+        if (h1El) {
+          h1El.animate(
+            [
+              { transform: 'translateY(110%)' },
+              { transform: 'translateY(0%)' }
+            ],
+            { duration: 760, delay: 460, easing: easeOut, fill: 'both' }
+          );
+        }
+
+        if (h2El) {
+          h2El.animate(
+            [
+              { transform: 'translateY(110%)' },
+              { transform: 'translateY(0%)' }
+            ],
+            { duration: 760, delay: 580, easing: easeOut, fill: 'both' }
+          );
+        }
+
+        if (subEl) {
+          subEl.animate(
+            [
+              { opacity: 0, transform: 'translateY(14px)' },
+              { opacity: 1, transform: 'translateY(0px)' }
+            ],
+            { duration: 640, delay: 920, easing: easeOut, fill: 'both' }
+          );
+        }
+
+        if (btn1El) {
+          btn1El.animate(
+            [
+              { opacity: 0, transform: 'translateY(14px)' },
+              { opacity: 1, transform: 'translateY(0px)' }
+            ],
+            { duration: 600, delay: 1120, easing: easeOut, fill: 'both' }
+          );
+        }
+
+        if (btn2El) {
+          btn2El.animate(
+            [
+              { opacity: 0, transform: 'translateY(14px)' },
+              { opacity: 1, transform: 'translateY(0px)' }
+            ],
+            { duration: 600, delay: 1280, easing: easeOut, fill: 'both' }
+          );
+        }
+      }
+
+      /* =======================================================================
+         3. STICKY NAV SCROLL STATE & ACTIVE SECTION HIGHLIGHTING
+         ======================================================================= */
+      var siteHeader = document.getElementById('siteHeader');
+      var navLinks = document.querySelectorAll('[data-nav-link]');
+
+      function updateHeaderScroll() {
+        if (!siteHeader) return;
+        siteHeader.classList.toggle('is-scrolled', window.scrollY > 36);
+      }
+      updateHeaderScroll();
+      window.addEventListener('scroll', updateHeaderScroll, { passive: true });
+
+      if ('IntersectionObserver' in window && navLinks.length) {
+        var sectionIds = ['start', 'features', 'resources', 'pricing', 'help'];
+        var sectionObserver = new IntersectionObserver(
+          function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                var id = entry.target.getAttribute('id');
+                navLinks.forEach(function (link) {
+                  if (link.getAttribute('href') === '#' + id) {
+                    link.setAttribute('aria-current', 'page');
+                  } else {
+                    link.removeAttribute('aria-current');
+                  }
+                });
+              }
+            });
+          },
+          { rootMargin: '-35% 0px -55% 0px', threshold: 0 }
+        );
+
+        sectionIds.forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) sectionObserver.observe(el);
+        });
+      }
+
+      /* =======================================================================
+         4. SCROLL REVEAL OBSERVER
+         ======================================================================= */
+      var revealEls = document.querySelectorAll('.reveal');
+      if (!reducedMotion && 'IntersectionObserver' in window && revealEls.length) {
+        var revealObserver = new IntersectionObserver(
+          function (entries, observer) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('is-visible');
+                observer.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
+        );
+        revealEls.forEach(function (el) {
+          revealObserver.observe(el);
+        });
+      } else {
+        revealEls.forEach(function (el) {
+          el.classList.add('is-visible');
+        });
+      }
+
+      /* =======================================================================
+         5. MOBILE BURGER DROPDOWN MENU
+         ======================================================================= */
+      var burgerBtn = document.getElementById('burgerBtn');
+      var mobileMenu = document.getElementById('mobileMenu');
+
+      function setMenuOpen(isOpen) {
+        if (!burgerBtn || !mobileMenu) return;
+        mobileMenu.classList.toggle('open', isOpen);
+        burgerBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      }
+
+      if (burgerBtn && mobileMenu) {
+        burgerBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          setMenuOpen(!mobileMenu.classList.contains('open'));
+        });
+
+        mobileMenu.querySelectorAll('[data-mobile-link]').forEach(function (link) {
+          link.addEventListener('click', function () {
+            setMenuOpen(false);
+          });
+        });
+
+        document.addEventListener('click', function (e) {
+          if (mobileMenu.classList.contains('open') && !mobileMenu.contains(e.target) && e.target !== burgerBtn) {
+            setMenuOpen(false);
+          }
+        });
+      }
+
+      /* =======================================================================
+         6. INTERACTIVE WORKSPACE PREVIEW TABS
+         ======================================================================= */
+      var wsTabs = document.querySelectorAll('[data-ws-tab]');
+      var wsPanels = document.querySelectorAll('.ws-panel');
+      var wsMetricModel = document.getElementById('wsMetricModel');
+      var wsMetricCost = document.getElementById('wsMetricCost');
+      var wsMetricContext = document.getElementById('wsMetricContext');
+      var wsMetricGuard = document.getElementById('wsMetricGuard');
+
+      var wsTelemetry = {
+        chat: {
+          model: 'Frontier + Fast',
+          cost: '-42% token spend',
+          context: '99.4% Recall',
+          guard: 'Verified'
+        },
+        agents: {
+          model: '3 Parallel Lanes',
+          cost: '14/14 checks green',
+          context: 'Isolated Worktrees',
+          guard: 'Gate Armed'
+        },
+        research: {
+          model: 'Deep Synthesis',
+          cost: '24 sources verified',
+          context: '18 Citations Linked',
+          guard: 'Traceable'
+        },
+        mcp: {
+          model: 'Tool Orchestrator',
+          cost: '2 MCP servers live',
+          context: 'Read/Write Scoped',
+          guard: 'Audit Logged'
+        }
+      };
+
+      wsTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var key = tab.getAttribute('data-ws-tab');
+          wsTabs.forEach(function (t) {
+            t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+          });
+          wsPanels.forEach(function (panel) {
+            panel.classList.toggle('active', panel.id === 'ws-panel-' + key);
+          });
+          var stats = wsTelemetry[key];
+          if (stats) {
+            if (wsMetricModel) wsMetricModel.textContent = stats.model;
+            if (wsMetricCost) wsMetricCost.textContent = stats.cost;
+            if (wsMetricContext) wsMetricContext.textContent = stats.context;
+            if (wsMetricGuard) wsMetricGuard.textContent = stats.guard;
+          }
+        });
+      });
+
+      /* =======================================================================
+         7. PRICING BILLING TOGGLE (ANNUAL / MONTHLY)
+         ======================================================================= */
+      var billingBtns = document.querySelectorAll('[data-billing]');
+      var priceEls = document.querySelectorAll('[data-price-annual]');
+      var periodEls = document.querySelectorAll('[data-period-annual]');
+
+      billingBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var cycle = btn.getAttribute('data-billing');
+          billingBtns.forEach(function (b) {
+            var active = b === btn;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
+          priceEls.forEach(function (el) {
+            el.textContent = el.getAttribute('data-price-' + cycle);
+          });
+          periodEls.forEach(function (el) {
+            el.textContent = el.getAttribute('data-period-' + cycle);
+          });
+        });
+      });
+
+      /* =======================================================================
+         8. FAQ ACCORDION
+         ======================================================================= */
+      document.querySelectorAll('.faq-item').forEach(function (item) {
+        var trigger = item.querySelector('.faq-trigger');
+        if (!trigger) return;
+        trigger.addEventListener('click', function () {
+          var isOpen = item.getAttribute('data-open') === 'true';
+          item.setAttribute('data-open', isOpen ? 'false' : 'true');
+          trigger.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+        });
+      });
+
+      /* =======================================================================
+         9. INTERACTIVE MODAL FOR NAV, LOGIN, PLANS & DEMO WALKTHROUGH
+         ======================================================================= */
+      var modal = document.getElementById('actionModal');
+      var modalCard = document.getElementById('modalCard');
+      var modalClose = document.getElementById('modalClose');
+      var modalEyebrow = document.getElementById('modalEyebrow');
+      var modalTitle = document.getElementById('modalTitle');
+      var modalDesc = document.getElementById('modalDesc');
+      var modalForm = document.getElementById('modalForm');
+      var modalEmail = document.getElementById('modalEmail');
+      var modalSubmit = document.getElementById('modalSubmit');
+      var modalStatus = document.getElementById('modalStatus');
+      var demoPreview = document.getElementById('demoPreview');
+      var demoStepText = document.getElementById('demoStepText');
+      var demoStepBtns = document.querySelectorAll('[data-demo-step]');
+
+      var demoSteps = [
+        '<strong>Adaptive Router:</strong> Classifies incoming prompt intent and routes to the Reasoning tier in 42ms while keeping Project files grounded in context.',
+        '<strong>Agent Orchestration:</strong> Spawns parallel coding and verification subagents in isolated worktrees with human-in-the-loop checkpoints.',
+        '<strong>Scoped MCP Execution:</strong> Queries live Postgres metrics and updates Linear issues through zero-trust read/write MCP permissions.',
+        '<strong>Verified Artifact:</strong> Streams a runnable diff, citation trail, and live preview directly into your shared team Project.'
+      ];
+
+      function setDemoStep(idx) {
+        demoStepBtns.forEach(function (b, i) {
+          b.classList.toggle('active', i === idx);
+        });
+        if (demoStepText && demoSteps[idx]) {
+          demoStepText.innerHTML = demoSteps[idx];
+        }
+      }
+
+      demoStepBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setDemoStep(Number(btn.getAttribute('data-demo-step')) || 0);
+        });
+      });
+
+      var modalCopy = {
+        start: {
+          eyebrow: 'Get Started',
+          title: 'Launch IYAAL AI Free',
+          desc: 'Create your unified workspace with adaptive multi-model routing, persistent Projects, and MCP tool integrations.',
+          cta: 'Start Free Workspace'
+        },
+        pro: {
+          eyebrow: 'Pro Team Trial',
+          title: 'Start Your 14-Day Team Trial',
+          desc: 'Unlock unlimited Projects, autonomous agent swarms, deep research, and custom private MCP servers for your team.',
+          cta: 'Activate Team Trial'
+        },
+        demo: {
+          eyebrow: 'Interactive Walkthrough',
+          title: 'Inside the IYAAL AI Workspace',
+          desc: 'Step through how IYAAL AI routes, orchestrates, and ships verified work—or enter your email for a guided team walkthrough.',
+          cta: 'Send Full Demo Link',
+          showDemo: true
+        },
+        login: {
+          eyebrow: 'Workspace Access',
+          title: 'Log in to IYAAL AI',
+          desc: 'Enter your workspace email to receive a one-time magic sign-in link.',
+          cta: 'Send Sign-In Link'
+        },
+        features: {
+          eyebrow: 'Adaptive Ecosystem',
+          title: 'Unified AI Capabilities',
+          desc: 'Chat, Agents, Deep Research, Projects, Knowledge, Code, and MCP servers unified in a single adaptive layer.',
+          cta: 'Explore Early Access'
+        },
+        resources: {
+          eyebrow: 'Documentation & Guides',
+          title: 'Get the IYAAL AI Developer Pack',
+          desc: 'Receive architecture guides, scoped MCP server templates, and prompt eval playbooks straight to your inbox.',
+          cta: 'Send Developer Pack'
+        },
+        help: {
+          eyebrow: 'Solutions Architecture',
+          title: 'Talk with Solutions Engineering',
+          desc: 'Share your work email to schedule an onboarding review, custom model routing setup, or VPC security walkthrough.',
+          cta: 'Request Solutions Call'
+        },
+        pricing: {
+          eyebrow: 'Simple Pricing',
+          title: 'Transparent Team Plans',
+          desc: 'Start free with core unified chat and adaptive routing. Upgrade only when your team scales agents and shared workspaces.',
+          cta: 'View Plan Sheet'
+        }
+      };
+
+      function openModal(mode) {
+        if (!modal) return;
+        var cfg = modalCopy[mode] || modalCopy.start;
+        modalEyebrow.textContent = cfg.eyebrow;
+        modalTitle.textContent = cfg.title;
+        modalDesc.textContent = cfg.desc;
+        modalSubmit.textContent = cfg.cta;
+        modalStatus.textContent = '';
+        modalForm.reset();
+
+        var isDemo = Boolean(cfg.showDemo);
+        if (demoPreview) demoPreview.classList.toggle('active', isDemo);
+        if (modalCard) modalCard.classList.toggle('modal-card--wide', isDemo);
+        if (isDemo) setDemoStep(0);
+
+        setMenuOpen(false);
+        modal.classList.add('open');
+        if (modalEmail) modalEmail.focus();
+      }
+
+      function closeModal() {
+        if (modal) modal.classList.remove('open');
+      }
+
+      document.querySelectorAll('[data-action="modal"]').forEach(function (trigger) {
+        trigger.addEventListener('click', function (e) {
+          e.preventDefault();
+          openModal(trigger.getAttribute('data-mode'));
+        });
+      });
+
+      if (modalClose) modalClose.addEventListener('click', closeModal);
+      if (modal) {
+        modal.addEventListener('click', function (e) {
+          if (e.target === modal) closeModal();
+        });
+      }
+
+      if (modalForm) {
+        modalForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var email = modalEmail ? modalEmail.value.trim() : '';
+          if (!email) return;
+          modalStatus.textContent = 'Ready — invite sent to ' + email + '.';
+        });
+      }
+
+      window.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          setMenuOpen(false);
+          closeModal();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

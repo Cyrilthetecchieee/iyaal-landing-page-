@@ -170,6 +170,7 @@ gsap.registerPlugin(ScrollTrigger);
   const phoneQuery = window.matchMedia('(max-width: 640px)');
   const coarsePointerQuery = window.matchMedia('(pointer: coarse)');
   let composeTimelines = [];
+  let heroTimeline = null;
   let brandHoverBound = false;
   let brandAnimating = false;
 
@@ -193,7 +194,7 @@ gsap.registerPlugin(ScrollTrigger);
     const tierGap = isReplay ? 0.1 : 0.18;
 
     const tl = gsap.timeline({
-      defaults: { ease: 'power3.out' },
+      defaults: { ease: 'expo.out' },
       onComplete: () => {
         brandAnimating = false;
         gsap.set(brandPieces, { clearProps: 'transform,opacity' });
@@ -336,7 +337,7 @@ gsap.registerPlugin(ScrollTrigger);
           {
             val: target,
             duration: durationSec,
-            ease: 'power3.out',
+            ease: 'expo.out',
             onUpdate: () => {
               el.textContent = prefix + counter.val.toFixed(decimals) + suffix;
             },
@@ -379,7 +380,7 @@ gsap.registerPlugin(ScrollTrigger);
 
     const maxOffset = Math.max(0, 1.6 - duration - baseDelay);
     const tl = gsap.timeline({
-      defaults: { ease: 'power3.out' },
+      defaults: { ease: 'expo.out' },
       scrollTrigger: isImmediate
         ? undefined
         : {
@@ -401,13 +402,120 @@ gsap.registerPlugin(ScrollTrigger);
     return tl;
   }
 
+  function createHeroTimeline() {
+    const heroEl = document.querySelector('.hero');
+    if (!heroEl || reducedMotionQuery.matches) return null;
+
+    const isPhone = phoneQuery.matches;
+    const floorGlow = heroEl.querySelector('.floor-glow');
+    const badge = heroEl.querySelector('.badge');
+    const headlineLines = Array.from(heroEl.querySelectorAll('.headline .line-text'));
+    const subline = heroEl.querySelector('.subline');
+    const buttons = Array.from(heroEl.querySelectorAll('.cta-row .btn'));
+
+    const markState = {
+      upper: 0,
+      lower: 0,
+      chevron: 0,
+      shadow: 0,
+      settled: 0,
+    };
+    window.__iyaalHeroAssembly = markState;
+
+    function pushMarkState() {
+      const sceneApi = window.__iyaalScene;
+      if (sceneApi && typeof sceneApi.setAssemblyState === 'function') {
+        sceneApi.setAssemblyState(markState);
+      }
+    }
+
+    const domTargets = [floorGlow, badge, ...headlineLines, subline, ...buttons].filter(Boolean);
+
+    const tl = gsap.timeline({
+      defaults: { ease: 'expo.out' },
+      onUpdate: pushMarkState,
+      onComplete: () => {
+        pushMarkState();
+        if (domTargets.length) {
+          gsap.set(domTargets, { clearProps: 'transform,opacity,clipPath' });
+        }
+      },
+    });
+
+    // 1. Mark assembles (0.00s -> 0.96s): upper blades, lower blades, chevrons, contact shadow
+    tl.to(markState, { upper: 1, duration: 0.7 }, 0)
+      .to(markState, { lower: 1, duration: 0.72 }, 0.12)
+      .to(markState, { chevron: 1, duration: 0.72 }, 0.24)
+      .to(markState, { shadow: 1, duration: 0.76 }, 0.2)
+      .to(markState, { settled: 1, duration: 0.55, ease: 'power2.inOut' }, 0.62);
+
+    if (floorGlow) {
+      tl.fromTo(floorGlow, { opacity: 0.2 }, { opacity: 1, duration: 0.95 }, 0.04);
+    }
+
+    // 2. Headline lines rise from mask (preceded cleanly by the eyebrow badge)
+    if (badge) {
+      tl.fromTo(
+        badge,
+        { clipPath: 'inset(0 100% 0 0)', opacity: 0 },
+        { clipPath: 'inset(0 0% 0 0)', opacity: 1, duration: 0.66 },
+        0.66
+      );
+    }
+
+    headlineLines.forEach((line, index) => {
+      tl.fromTo(
+        line,
+        { yPercent: 108, opacity: 0 },
+        { yPercent: 0, opacity: 1, duration: isPhone ? 0.72 : 0.8 },
+        0.74 + index * 0.12
+      );
+    });
+
+    // 3. Subline enters after headline begins rising
+    if (subline) {
+      tl.fromTo(
+        subline,
+        { y: isPhone ? 12 : 18, opacity: 0 },
+        { y: 0, opacity: 1, duration: isPhone ? 0.68 : 0.76 },
+        1.08
+      );
+    }
+
+    // 4. Buttons complete the ~2.0s hero cadence
+    buttons.forEach((btn, index) => {
+      tl.fromTo(
+        btn,
+        { y: isPhone ? 10 : 14, opacity: 0 },
+        { y: 0, opacity: 1, duration: isPhone ? 0.62 : 0.68 },
+        1.28 + index * 0.08
+      );
+    });
+
+    pushMarkState();
+
+    // If loaded mid-scroll, snap hero immediately to its settled state
+    if (window.scrollY > (window.innerHeight || 800) * 0.45) {
+      tl.progress(1);
+    }
+
+    heroTimeline = tl;
+    return tl;
+  }
+
   function destroyComposeSystem() {
+    if (heroTimeline) {
+      heroTimeline.kill();
+      heroTimeline = null;
+    }
     composeTimelines.forEach((tl) => {
       if (tl.scrollTrigger) tl.scrollTrigger.kill();
       tl.kill();
     });
     composeTimelines = [];
-    const allTargets = document.querySelectorAll('[data-compose], [data-brand-piece]');
+    const allTargets = document.querySelectorAll(
+      '.hero .floor-glow, .hero .badge, .hero .line-text, .hero .subline, .hero .cta-row .btn, [data-compose], [data-brand-piece]'
+    );
     if (allTargets.length) {
       gsap.set(allTargets, { clearProps: 'transform,opacity,clipPath,strokeDashoffset,strokeDasharray' });
     }
@@ -417,25 +525,32 @@ gsap.registerPlugin(ScrollTrigger);
     if (reducedMotionQuery.matches) return;
     destroyComposeSystem();
 
-    // 1. Nav logo 2D SVG assembly (0.9s) + hover replay
+    // 1. Nav logo 2D SVG assembly + hover replay
     animateNavLogo(false);
     bindNavBrandHover();
 
-    // 2. Composed blocks (immediate nav/hero + scroll-triggered blocks)
+    // 2. Unified ~2s Hero Timeline (replaces generic compose tweens on hero)
+    createHeroTimeline();
+
+    // 3. Composed blocks (immediate nav + scroll-triggered blocks; hero & workspace handled separately)
     const composedSet = new Set();
     document.querySelectorAll('[data-compose-block]').forEach((block) => {
       const name = block.getAttribute('data-compose-block');
-      const baseDelay = name === 'nav' ? 0.2 : name === 'hero' ? 0.16 : 0;
+      if (name === 'hero' || name === 'workspace') {
+        block.querySelectorAll('[data-compose]').forEach((el) => composedSet.add(el));
+        return;
+      }
+      const baseDelay = name === 'nav' ? 0.2 : 0;
       composeBlock(block, { baseDelay });
       block.querySelectorAll('[data-compose]').forEach((el) => composedSet.add(el));
     });
 
-    // 3. Standalone [data-compose] elements outside a block
+    // 4. Standalone [data-compose] elements outside a block
     const isPhone = phoneQuery.matches;
     document.querySelectorAll('[data-compose]').forEach((el) => {
       if (composedSet.has(el)) return;
       const tl = gsap.timeline({
-        defaults: { ease: 'power3.out' },
+        defaults: { ease: 'expo.out' },
         scrollTrigger: {
           trigger: el,
           start: 'top 86%',
@@ -447,13 +562,45 @@ gsap.registerPlugin(ScrollTrigger);
     });
   }
 
-  // Core scroll story & workspace tab reaction (A3)
+  // Scroll-linked story (Mark travel, Workspace opening & desktop pin, pipeline connector)
+  const TAB_KEYS = ['chat', 'agents', 'research', 'mcp'];
+  const desktopPinQuery = window.matchMedia('(min-width: 961px)');
+  let storyTweens = [];
   let storyTriggers = [];
   let tabListenersBound = false;
+  let lastScrollTabIndex = 0;
 
   function resolveInitialTabKey() {
     const activeTab = document.querySelector('[data-ws-tab][aria-selected="true"]');
     return activeTab ? activeTab.getAttribute('data-ws-tab') || 'chat' : 'chat';
+  }
+
+  function activateWorkspaceTab(key, source) {
+    if (!key) return;
+    const currentActive = document.querySelector('[data-ws-tab][aria-selected="true"]');
+    const currentKey = currentActive ? currentActive.getAttribute('data-ws-tab') : '';
+    if (source === 'scroll' && currentKey === key) return;
+
+    if (typeof window.__iyaalSetWorkspaceTab === 'function') {
+      window.__iyaalSetWorkspaceTab(key);
+    }
+
+    const sceneApi = window.__iyaalScene;
+    if (sceneApi && typeof sceneApi.setActiveTab === 'function') {
+      sceneApi.setActiveTab(key);
+    }
+
+    if (!reducedMotionQuery.matches) {
+      const panel = document.getElementById('ws-panel-' + key);
+      if (panel) {
+        gsap.killTweensOf(panel);
+        gsap.fromTo(
+          panel,
+          { opacity: 0, y: 8 },
+          { opacity: 1, y: 0, duration: 0.34, ease: 'power2.inOut', clearProps: 'transform,opacity' }
+        );
+      }
+    }
   }
 
   function bindWorkspaceTabs() {
@@ -461,134 +608,257 @@ gsap.registerPlugin(ScrollTrigger);
     tabListenersBound = true;
     document.querySelectorAll('[data-ws-tab]').forEach((tab) => {
       tab.addEventListener('click', () => {
-        const sceneApi = window.__iyaalScene;
         const key = tab.getAttribute('data-ws-tab');
-        if (sceneApi && typeof sceneApi.setActiveTab === 'function' && key) {
-          sceneApi.setActiveTab(key);
-        }
-        if (!reducedMotionQuery.matches && key) {
-          const panel = document.getElementById('ws-panel-' + key);
-          if (panel) composeBlock(panel, { immediate: true });
-        }
+        if (key) activateWorkspaceTab(key, 'click');
       });
     });
   }
 
-  function syncPhaseFromScroll(sceneApi) {
-    if (!sceneApi || typeof sceneApi.setPhase !== 'function') return;
-    const vh = window.innerHeight || 1;
-    const workspaceSection = document.querySelector('section[aria-labelledby="workspace-heading"]');
-    const featuresSection = document.getElementById('features');
-    const pricingSection = document.getElementById('pricing');
-    const helpSection = document.getElementById('help');
-    const finalCtaSection = document.querySelector('section[aria-labelledby="final-cta-heading"]');
-
-    if (finalCtaSection && finalCtaSection.getBoundingClientRect().top <= vh * 0.82) {
-      sceneApi.setPhase('final');
-    } else if (
-      pricingSection &&
-      helpSection &&
-      pricingSection.getBoundingClientRect().top <= vh * 0.78 &&
-      helpSection.getBoundingClientRect().bottom >= vh * 0.18
-    ) {
-      sceneApi.setPhase('hidden');
-    } else if (featuresSection && featuresSection.getBoundingClientRect().top <= vh * 0.72) {
-      sceneApi.setPhase('features');
-    } else if (workspaceSection && workspaceSection.getBoundingClientRect().top <= vh * 0.72) {
-      sceneApi.setPhase('workspace');
-    } else {
-      sceneApi.setPhase('hero');
-    }
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
   }
 
+  function evaluateMarkStory(seg, m) {
+    let stageX = m.heroX;
+    let stageY = m.heroY;
+    let stageScale = m.heroScale;
+    let bladeSpread = 0;
+    let chevronSpread = 0;
+    let dimFactor = 1;
+    let tabGlowStrength = 0;
+    let scrollYaw = 0;
+    let scrollPitch = 0;
+    let phase = 'hero';
+
+    if (seg.hideToFinal > 0.001) {
+      const t = seg.hideToFinal;
+      phase = t > 0.45 ? 'final' : 'hidden';
+      stageX = lerp(m.asideX, m.finalX, t);
+      stageY = lerp(m.hiddenY, m.finalY, t);
+      stageScale = lerp(m.hiddenScale, m.finalScale, t);
+      bladeSpread = lerp(0.08, 0, t);
+      chevronSpread = lerp(0.1, 0, t);
+      dimFactor = lerp(0, 1, t);
+      scrollYaw = -Math.sin(t * Math.PI) * 0.14;
+      scrollPitch = Math.sin(t * Math.PI) * 0.06;
+    } else if (seg.featToHide > 0.001) {
+      const t = seg.featToHide;
+      phase = t > 0.5 ? 'hidden' : 'features';
+      stageX = m.asideX;
+      stageY = lerp(m.featuresY, m.hiddenY, t);
+      stageScale = lerp(m.featuresScale, m.hiddenScale, t);
+      bladeSpread = lerp(0.12, 0.08, t);
+      chevronSpread = lerp(0.16, 0.1, t);
+      dimFactor = lerp(0.36, 0, t);
+      tabGlowStrength = lerp(0.15, 0, t);
+    } else if (seg.wsToFeat > 0.001) {
+      const t = seg.wsToFeat;
+      phase = t > 0.45 ? 'features' : 'workspace';
+      stageX = lerp(m.workspaceX, m.asideX, t);
+      stageY = lerp(m.workspaceY, m.featuresY, t);
+      stageScale = lerp(m.workspaceScale, m.featuresScale, t);
+      bladeSpread = lerp(0.24, 0.12, t);
+      chevronSpread = lerp(0.34, 0.16, t);
+      dimFactor = lerp(0.95, 0.36, t);
+      tabGlowStrength = lerp(1.0, 0.15, t);
+      scrollYaw = Math.sin(t * Math.PI) * 0.16;
+      scrollPitch = -Math.sin(t * Math.PI) * 0.05;
+    } else if (seg.heroToWs > 0.001) {
+      const t = seg.heroToWs;
+      phase = t > 0.55 ? 'workspace' : 'hero';
+      stageX = lerp(m.heroX, m.workspaceX, t);
+      stageY = lerp(m.heroY, m.workspaceY, t);
+      stageScale = lerp(m.heroScale, m.workspaceScale, t);
+      bladeSpread = lerp(0, 0.24, t);
+      chevronSpread = lerp(0, 0.34, t);
+      dimFactor = lerp(1.0, 0.95, t);
+      tabGlowStrength = lerp(0, 1.0, t);
+      scrollYaw = Math.sin(t * Math.PI) * 0.14;
+      scrollPitch = Math.sin(t * Math.PI) * 0.07;
+    }
+
+    return {
+      phase,
+      stageX,
+      stageY,
+      stageScale,
+      bladeSpread,
+      chevronSpread,
+      dimFactor,
+      tabGlowStrength,
+      scrollYaw,
+      scrollPitch,
+    };
+  }
+
+  let applyMarkStory = null;
+
   function destroyCoreStory() {
+    storyTweens.forEach((tw) => {
+      if (tw.scrollTrigger) tw.scrollTrigger.kill();
+      tw.kill();
+    });
+    storyTweens = [];
     storyTriggers.forEach((t) => t.kill());
     storyTriggers = [];
+    applyMarkStory = null;
+
+    const workspaceShell = document.querySelector('.workspace-shell');
+    if (workspaceShell) {
+      gsap.set(workspaceShell, { clearProps: 'transform,opacity' });
+    }
+    const pipelineGrid = document.querySelector('.pipeline-grid');
+    if (pipelineGrid) {
+      pipelineGrid.style.removeProperty('--pipeline-line');
+    }
     if (window.__iyaalScene && typeof window.__iyaalScene.setScrollDriven === 'function') {
       window.__iyaalScene.setScrollDriven(false);
     }
   }
 
   function initCoreStory(attempt = 0) {
-    if (reducedMotionQuery.matches || document.documentElement.classList.contains('no-webgl')) {
-      return;
-    }
+    if (reducedMotionQuery.matches) return;
 
+    const hasWebGL = !document.documentElement.classList.contains('no-webgl');
     const sceneApi = window.__iyaalScene;
-    if (!sceneApi) {
-      if (attempt < 120) {
-        requestAnimationFrame(() => initCoreStory(attempt + 1));
-      }
+    if (hasWebGL && !sceneApi && attempt < 120) {
+      requestAnimationFrame(() => initCoreStory(attempt + 1));
       return;
     }
 
     destroyCoreStory();
     bindWorkspaceTabs();
-    sceneApi.setActiveTab(resolveInitialTabKey());
-    sceneApi.setScrollDriven(true);
 
+    const initialKey = resolveInitialTabKey();
+    const initialIdx = TAB_KEYS.indexOf(initialKey);
+    lastScrollTabIndex = initialIdx >= 0 ? initialIdx : 0;
+
+    const ecosystemSection = document.getElementById('start');
     const workspaceSection = document.querySelector('section[aria-labelledby="workspace-heading"]');
+    const workspaceShell = document.querySelector('.workspace-shell');
     const featuresSection = document.getElementById('features');
+    const pipelineGrid = document.querySelector('.pipeline-grid');
     const pricingSection = document.getElementById('pricing');
-    const helpSection = document.getElementById('help');
     const finalCtaSection = document.querySelector('section[aria-labelledby="final-cta-heading"]');
 
-    if (workspaceSection) {
-      storyTriggers.push(
-        ScrollTrigger.create({
-          trigger: workspaceSection,
-          start: 'top 72%',
-          end: 'bottom 28%',
-          onEnter: () => sceneApi.setPhase('workspace'),
-          onEnterBack: () => sceneApi.setPhase('workspace'),
-          onLeaveBack: () => sceneApi.setPhase('hero'),
-        })
+    // 1. Scroll-linked Workspace opening (scrub 1)
+    if (workspaceShell) {
+      const wsOpenTween = gsap.fromTo(
+        workspaceShell,
+        { y: 40, scale: 0.96, opacity: 0.15 },
+        {
+          y: 0,
+          scale: 1,
+          opacity: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: workspaceShell,
+            start: 'top 94%',
+            end: 'top 22%',
+            scrub: 1,
+            invalidateOnRefresh: true,
+          },
+        }
       );
+      storyTweens.push(wsOpenTween);
     }
 
-    if (featuresSection && pricingSection) {
-      storyTriggers.push(
-        ScrollTrigger.create({
-          trigger: featuresSection,
-          start: 'top 72%',
-          endTrigger: pricingSection,
-          end: 'top 78%',
-          onEnter: () => sceneApi.setPhase('features'),
-          onEnterBack: () => sceneApi.setPhase('features'),
-          onLeaveBack: () => sceneApi.setPhase('workspace'),
-        })
-      );
+    // 2. Desktop-only: pin Workspace for ~1.5 screens and step through the 4 tabs
+    const isDesktopPin = desktopPinQuery.matches && (window.innerHeight || 0) >= 600;
+    if (workspaceShell && isDesktopPin) {
+      const pinTrigger = ScrollTrigger.create({
+        trigger: workspaceShell,
+        start: 'top 104px',
+        end: () => '+=' + Math.round((window.innerHeight || 900) * 1.5),
+        pin: true,
+        pinSpacing: true,
+        anticipatePin: 1,
+        invalidateOnRefresh: true,
+        onUpdate: (self) => {
+          const idx = Math.min(TAB_KEYS.length - 1, Math.floor(self.progress * TAB_KEYS.length));
+          if (idx !== lastScrollTabIndex) {
+            lastScrollTabIndex = idx;
+            activateWorkspaceTab(TAB_KEYS[idx], 'scroll');
+          }
+        },
+        onLeave: () => {
+          lastScrollTabIndex = TAB_KEYS.length - 1;
+        },
+        onLeaveBack: () => {
+          lastScrollTabIndex = 0;
+        },
+      });
+      storyTriggers.push(pinTrigger);
     }
 
-    if (pricingSection && helpSection) {
-      storyTriggers.push(
-        ScrollTrigger.create({
-          trigger: pricingSection,
-          start: 'top 78%',
-          endTrigger: helpSection,
-          end: 'bottom 18%',
-          onEnter: () => sceneApi.setPhase('hidden'),
-          onEnterBack: () => sceneApi.setPhase('hidden'),
-          onLeaveBack: () => sceneApi.setPhase('features'),
-        })
+    // 3. Scroll-linked pipeline connector line (scrub 1)
+    if (pipelineGrid) {
+      const lineTween = gsap.fromTo(
+        pipelineGrid,
+        { '--pipeline-line': 0 },
+        {
+          '--pipeline-line': 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: pipelineGrid,
+            start: 'top 84%',
+            end: 'center 42%',
+            scrub: 1,
+            invalidateOnRefresh: true,
+          },
+        }
       );
+      storyTweens.push(lineTween);
     }
 
-    if (finalCtaSection) {
-      storyTriggers.push(
-        ScrollTrigger.create({
-          trigger: finalCtaSection,
-          start: 'top 82%',
-          end: 'bottom top',
-          onEnter: () => sceneApi.setPhase('final'),
-          onEnterBack: () => sceneApi.setPhase('final'),
-          onLeaveBack: () => sceneApi.setPhase('hidden'),
-        })
-      );
-    }
+    // 4. Scroll-linked Mark travel between sections (scrub 1)
+    if (hasWebGL && sceneApi && typeof sceneApi.setStoryState === 'function') {
+      sceneApi.setActiveTab(initialKey);
+      sceneApi.setScrollDriven(true);
 
-    ScrollTrigger.refresh();
-    syncPhaseFromScroll(sceneApi);
+      const seg = {
+        heroToWs: 0,
+        wsToFeat: 0,
+        featToHide: 0,
+        hideToFinal: 0,
+      };
+
+      applyMarkStory = () => {
+        const metrics = sceneApi.getStageMetrics ? sceneApi.getStageMetrics() : null;
+        if (!metrics) return;
+        sceneApi.setStoryState(evaluateMarkStory(seg, metrics));
+      };
+
+      function addMarkSegment(key, triggerEl, start, end, endTriggerEl) {
+        if (!triggerEl) return;
+        const stConfig = {
+          trigger: triggerEl,
+          start,
+          end,
+          scrub: 1,
+          invalidateOnRefresh: true,
+        };
+        if (endTriggerEl) stConfig.endTrigger = endTriggerEl;
+
+        const tw = gsap.to(seg, {
+          [key]: 1,
+          ease: 'none',
+          scrollTrigger: stConfig,
+          onUpdate: applyMarkStory,
+        });
+        storyTweens.push(tw);
+      }
+
+      addMarkSegment('heroToWs', ecosystemSection || workspaceSection, 'top 92%', 'top 36%', workspaceShell || workspaceSection);
+      addMarkSegment('wsToFeat', featuresSection, 'top 92%', 'top 30%');
+      addMarkSegment('featToHide', pricingSection, 'top 88%', 'top 38%');
+      addMarkSegment('hideToFinal', finalCtaSection, 'top 90%', 'top 36%');
+
+      ScrollTrigger.refresh();
+      applyMarkStory();
+    } else {
+      ScrollTrigger.refresh();
+    }
   }
 
   // Keep ScrollTrigger aligned after assets/fonts settle
@@ -597,18 +867,28 @@ gsap.registerPlugin(ScrollTrigger);
     if (window.location.hash) {
       scrollToTarget(window.location.hash, { immediate: reducedMotionQuery.matches });
     }
-    if (!reducedMotionQuery.matches && window.__iyaalScene) {
-      syncPhaseFromScroll(window.__iyaalScene);
+    if (!reducedMotionQuery.matches && typeof applyMarkStory === 'function') {
+      applyMarkStory();
     }
   });
 
+  let wasDesktopPin = desktopPinQuery.matches;
   let resizeTimer = 0;
   window.addEventListener(
     'resize',
     () => {
       clearTimeout(resizeTimer);
       resizeTimer = window.setTimeout(() => {
-        ScrollTrigger.refresh();
+        const nowDesktopPin = desktopPinQuery.matches;
+        if (nowDesktopPin !== wasDesktopPin) {
+          wasDesktopPin = nowDesktopPin;
+          if (!reducedMotionQuery.matches) initCoreStory();
+        } else {
+          ScrollTrigger.refresh();
+          if (!reducedMotionQuery.matches && typeof applyMarkStory === 'function') {
+            applyMarkStory();
+          }
+        }
       }, 140);
     },
     { passive: true }

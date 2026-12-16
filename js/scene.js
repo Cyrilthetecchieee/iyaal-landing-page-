@@ -44,13 +44,13 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
   const scene = new THREE.Scene();
 
-  // Studio environment reflections from RoomEnvironment (disposed after PMREM bake)
+  // Soft studio environment reflections from RoomEnvironment (disposed after PMREM bake)
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
   const roomEnv = new RoomEnvironment();
   const envRT = pmrem.fromScene(roomEnv, 0.04);
   scene.environment = envRT.texture;
-  scene.environmentIntensity = 0.55;
+  scene.environmentIntensity = 0.52;
   roomEnv.dispose();
   pmrem.dispose();
 
@@ -58,20 +58,24 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
   camera.position.set(0, 0, 8.2);
   camera.lookAt(0, 0, 0);
 
-  // Balanced architectural lighting so front-facing matte #F4F3F8 & #8A5CF3 match the brand PNG
-  const hemiLight = new THREE.HemisphereLight(0xf4f3f8, 0x141417, 0.95);
+  // Soft studio lighting + violet rim lights so front rest pose matches the brand PNG
+  const hemiLight = new THREE.HemisphereLight(0xf6f5fb, 0x16141d, 0.65);
   scene.add(hemiLight);
 
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.05);
-  keyLight.position.set(1.2, 2.2, 5.5);
+  const keyLight = new THREE.DirectionalLight(0xfcfbff, 0.72);
+  keyLight.position.set(1.1, 2.3, 6.2);
   scene.add(keyLight);
 
-  const rimLightPrimary = new THREE.DirectionalLight(0x8a5cf3, 1.8);
-  rimLightPrimary.position.set(-3.5, -2.2, -3.0);
+  const fillLight = new THREE.DirectionalLight(0xe4dffb, 0.22);
+  fillLight.position.set(-2.8, 0.9, 4.6);
+  scene.add(fillLight);
+
+  const rimLightPrimary = new THREE.DirectionalLight(0x8a5cf3, 2.4);
+  rimLightPrimary.position.set(-3.8, -1.8, -3.2);
   scene.add(rimLightPrimary);
 
-  const rimLightSecondary = new THREE.DirectionalLight(0xb9a0fa, 1.1);
-  rimLightSecondary.position.set(3.5, 2.0, -3.2);
+  const rimLightSecondary = new THREE.DirectionalLight(0xb9a0fa, 1.45);
+  rimLightSecondary.position.set(3.6, 2.2, -3.4);
   scene.add(rimLightSecondary);
 
   // Build exact polygons from assets/svg/iyaal-icon-dark-theme.svg:
@@ -87,7 +91,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     bevelEnabled: true,
     bevelThickness: BEVEL_THICKNESS,
     bevelSize: BEVEL_SIZE,
-    bevelSegments: 3,
+    bevelSegments: 4,
     curveSegments: 1,
   };
 
@@ -161,32 +165,74 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     [49, 3],
   ]);
 
-  const baseWhiteMat = new THREE.MeshStandardMaterial({
+  // Satin physical materials with clearcoat so bevels catch studio sheen while front faces match the logo PNG
+  const baseWhiteMat = new THREE.MeshPhysicalMaterial({
     color: 0xf4f3f8,
-    roughness: 0.78,
-    metalness: 0.04,
-    envMapIntensity: 0.4,
-    emissive: new THREE.Color(0xf4f3f8),
-    emissiveIntensity: 0.24,
-  });
-
-  const baseVioletMat = new THREE.MeshStandardMaterial({
-    color: 0x8a5cf3,
     roughness: 0.44,
-    metalness: 0.12,
-    envMapIntensity: 0.72,
-    emissive: new THREE.Color(0x8a5cf3),
-    emissiveIntensity: 0.22,
+    metalness: 0.02,
+    clearcoat: 0.56,
+    clearcoatRoughness: 0.28,
+    ior: 1.46,
+    reflectivity: 0.42,
+    envMapIntensity: 0.52,
+    emissive: new THREE.Color(0xf4f3f8),
+    emissiveIntensity: 0.3,
   });
 
-  // Scene graph: stage -> lean -> sway -> mark (4 chevrons + 4 arms × 2 blades = 12 moving pieces)
+  const baseVioletMat = new THREE.MeshPhysicalMaterial({
+    color: 0x8a5cf3,
+    roughness: 0.42,
+    metalness: 0.06,
+    clearcoat: 0.72,
+    clearcoatRoughness: 0.3,
+    ior: 1.48,
+    reflectivity: 0.45,
+    envMapIntensity: 0.58,
+    emissive: new THREE.Color(0x6e3ee8),
+    emissiveIntensity: 0.08,
+  });
+
+  function createContactShadowTexture() {
+    const size = 256;
+    const shadowCanvas = document.createElement('canvas');
+    shadowCanvas.width = size;
+    shadowCanvas.height = size;
+    const ctx = shadowCanvas.getContext('2d');
+    if (ctx) {
+      const half = size / 2;
+      const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
+      grad.addColorStop(0.0, 'rgba(6, 5, 11, 0.64)');
+      grad.addColorStop(0.32, 'rgba(11, 8, 22, 0.40)');
+      grad.addColorStop(0.62, 'rgba(16, 11, 32, 0.14)');
+      grad.addColorStop(1.0, 'rgba(16, 11, 32, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+    }
+    const tex = new THREE.CanvasTexture(shadowCanvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  // Scene graph: stage -> (contactShadow + lean -> sway -> chevrons + arms)
   const stageGroup = new THREE.Group();
   const leanGroup = new THREE.Group();
   const swayGroup = new THREE.Group();
   const chevronsGroup = new THREE.Group();
   const armsGroup = new THREE.Group();
 
+  const contactShadowMat = new THREE.MeshBasicMaterial({
+    map: createContactShadowTexture(),
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+  });
+  const contactShadowMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 3.5), contactShadowMat);
+  contactShadowMesh.rotation.x = -Math.PI / 2;
+  contactShadowMesh.position.set(0, -1.42, -0.06);
+  contactShadowMesh.renderOrder = -1;
+
   scene.add(stageGroup);
+  stageGroup.add(contactShadowMesh);
   stageGroup.add(leanGroup);
   leanGroup.add(swayGroup);
   swayGroup.add(chevronsGroup);
@@ -295,7 +341,18 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
   let pointerAllowed = !reducedMotion && !isPhone && !coarsePointerQuery.matches;
 
   const MAX_IDLE_SWAY_RAD = (15 * Math.PI) / 180; // ±15°
-  const ASSEMBLY_DURATION = 1.4;
+  const FALLBACK_ASSEMBLY_DELAY = 0.25;
+  const FALLBACK_ASSEMBLY_DURATION = 1.15;
+
+  // Assembly state driven by the GSAP hero timeline (with self-contained expo.out fallback if motion.js fails)
+  const assemblyState = {
+    upper: 0,
+    lower: 0,
+    chevron: 0,
+    shadow: 0,
+    settled: 0,
+    externalControlled: false,
+  };
 
   // Pointer & damped state
   const pointerTarget = { x: 0, y: 0 };
@@ -307,14 +364,16 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
   const storyTarget = {
     stageX: 0,
-    stageY: -1.58,
-    stageScale: 0.82,
+    stageY: -1.52,
+    stageScale: 0.76,
     bladeSpread: 0,
     chevronSpread: 0,
     dimFactor: 1,
     tabGlowStrength: 0,
     biasX: 0,
     biasY: 0,
+    scrollYaw: 0,
+    scrollPitch: 0,
   };
 
   const storyCurrent = { ...storyTarget };
@@ -334,80 +393,111 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
   let externalPaused = false;
   let rafId = 0;
   let lastTime = 0;
-  let assemblyElapsed = 0;
+  let fallbackElapsed = 0;
   let idleElapsed = 0;
   let revealed = false;
 
-  function easeOutQuart(t) {
-    return 1 - Math.pow(1 - t, 4);
+  function easeOutExpo(t) {
+    return t >= 1 ? 1 : t <= 0 ? 0 : 1 - Math.pow(2, -10 * t);
   }
 
-  function applyPhaseTarget(phase) {
+  function computeStageMetrics() {
     const w = window.innerWidth || 1;
     const h = window.innerHeight || 1;
     const aspect = w / Math.max(h, 1);
 
-    const heroScale = isPhone ? 0.72 : aspect < 1 ? 0.78 : 0.84;
-    const heroY = isPhone ? -2.05 : aspect < 1 ? -1.85 : -1.58;
+    const heroScale = isPhone ? 0.68 : aspect < 1 ? 0.74 : 0.76;
+    const heroY = isPhone ? -1.96 : aspect < 1 ? -1.78 : -1.52;
     const asideX = isPhone ? 0.85 : aspect < 0.9 ? 1.25 : 2.35;
+
+    return {
+      heroX: 0,
+      heroY,
+      heroScale,
+      workspaceX: 0,
+      workspaceY: isPhone ? 0.1 : 0.14,
+      workspaceScale: isPhone ? 0.78 : aspect < 1 ? 0.9 : 1.04,
+      asideX,
+      featuresY: 0.14,
+      featuresScale: heroScale * 0.9,
+      hiddenY: 0.1,
+      hiddenScale: heroScale * 0.84,
+      finalX: 0,
+      finalY: 0.0,
+      finalScale: isPhone ? 0.74 : aspect < 1 ? 0.84 : 0.96,
+    };
+  }
+
+  function applyPhaseTarget(phase) {
+    const m = computeStageMetrics();
     const bias = ARM_BIAS[activeTabIndex] || ARM_BIAS[0];
 
     switch (phase) {
       case 'workspace':
-        storyTarget.stageX = 0;
-        storyTarget.stageY = isPhone ? 0.1 : 0.12;
-        storyTarget.stageScale = isPhone ? 0.78 : aspect < 1 ? 0.9 : 1.05;
+        storyTarget.stageX = m.workspaceX;
+        storyTarget.stageY = m.workspaceY;
+        storyTarget.stageScale = m.workspaceScale;
         storyTarget.bladeSpread = 0.24;
         storyTarget.chevronSpread = 0.34;
         storyTarget.dimFactor = 1.0;
         storyTarget.tabGlowStrength = 1.0;
         storyTarget.biasX = isPhone ? 0 : bias.x;
         storyTarget.biasY = isPhone ? 0 : bias.y;
+        storyTarget.scrollYaw = 0;
+        storyTarget.scrollPitch = 0;
         break;
       case 'features':
-        storyTarget.stageX = asideX;
-        storyTarget.stageY = 0.14;
-        storyTarget.stageScale = heroScale * 0.9;
+        storyTarget.stageX = m.asideX;
+        storyTarget.stageY = m.featuresY;
+        storyTarget.stageScale = m.featuresScale;
         storyTarget.bladeSpread = 0.12;
         storyTarget.chevronSpread = 0.16;
         storyTarget.dimFactor = 0.36;
         storyTarget.tabGlowStrength = 0.15;
         storyTarget.biasX = 0;
         storyTarget.biasY = 0;
+        storyTarget.scrollYaw = 0;
+        storyTarget.scrollPitch = 0;
         break;
       case 'hidden':
-        storyTarget.stageX = asideX;
-        storyTarget.stageY = 0.1;
-        storyTarget.stageScale = heroScale * 0.84;
+        storyTarget.stageX = m.asideX;
+        storyTarget.stageY = m.hiddenY;
+        storyTarget.stageScale = m.hiddenScale;
         storyTarget.bladeSpread = 0.08;
         storyTarget.chevronSpread = 0.1;
         storyTarget.dimFactor = 0.0;
         storyTarget.tabGlowStrength = 0.0;
         storyTarget.biasX = 0;
         storyTarget.biasY = 0;
+        storyTarget.scrollYaw = 0;
+        storyTarget.scrollPitch = 0;
         break;
       case 'final':
-        storyTarget.stageX = 0;
-        storyTarget.stageY = 0.0;
-        storyTarget.stageScale = isPhone ? 0.74 : aspect < 1 ? 0.84 : 0.96;
+        storyTarget.stageX = m.finalX;
+        storyTarget.stageY = m.finalY;
+        storyTarget.stageScale = m.finalScale;
         storyTarget.bladeSpread = 0.0;
         storyTarget.chevronSpread = 0.0;
         storyTarget.dimFactor = 1.0;
         storyTarget.tabGlowStrength = 0.0;
         storyTarget.biasX = 0;
         storyTarget.biasY = 0;
+        storyTarget.scrollYaw = 0;
+        storyTarget.scrollPitch = 0;
         break;
       case 'hero':
       default:
-        storyTarget.stageX = 0;
-        storyTarget.stageY = heroY;
-        storyTarget.stageScale = heroScale;
+        storyTarget.stageX = m.heroX;
+        storyTarget.stageY = m.heroY;
+        storyTarget.stageScale = m.heroScale;
         storyTarget.bladeSpread = 0.0;
         storyTarget.chevronSpread = 0.0;
         storyTarget.dimFactor = 1.0;
         storyTarget.tabGlowStrength = 0.0;
         storyTarget.biasX = 0;
         storyTarget.biasY = 0;
+        storyTarget.scrollYaw = 0;
+        storyTarget.scrollPitch = 0;
         break;
     }
   }
@@ -456,15 +546,18 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     leanGroup.rotation.set(0, 0, 0);
     leanGroup.position.set(0, 0, 0);
     swayGroup.rotation.set(0, 0, 0);
+    contactShadowMesh.position.set(0, -1.42, -0.06);
+    contactShadowMesh.scale.setScalar(1);
+    contactShadowMat.opacity = 0.82;
     pieces.forEach((piece) => {
       piece.body.position.set(0, 0, 0);
       piece.whiteMat.opacity = 1;
       piece.whiteMat.transparent = false;
-      piece.whiteMat.emissiveIntensity = 0.24;
+      piece.whiteMat.emissiveIntensity = 0.3;
       if (piece.violetMat) {
         piece.violetMat.opacity = 1;
         piece.violetMat.transparent = false;
-        piece.violetMat.emissiveIntensity = 0.22;
+        piece.violetMat.emissiveIntensity = 0.08;
       }
       if (piece.highlightMat) {
         piece.highlightMat.opacity = piece.baseHiOpacity;
@@ -481,16 +574,27 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     const dt = lastTime ? Math.min((now - lastTime) * 0.001, 0.05) : 0.016;
     lastTime = now;
 
-    if (assemblyElapsed < ASSEMBLY_DURATION) {
-      assemblyElapsed = Math.min(ASSEMBLY_DURATION, assemblyElapsed + dt);
-    } else {
-      idleElapsed += dt;
+    if (!assemblyState.externalControlled) {
+      fallbackElapsed += dt;
+      if (fallbackElapsed > FALLBACK_ASSEMBLY_DELAY) {
+        const t = fallbackElapsed - FALLBACK_ASSEMBLY_DELAY;
+        assemblyState.upper = easeOutExpo(THREE.MathUtils.clamp(t / 0.70, 0, 1));
+        assemblyState.lower = easeOutExpo(THREE.MathUtils.clamp((t - 0.12) / 0.72, 0, 1));
+        assemblyState.chevron = easeOutExpo(THREE.MathUtils.clamp((t - 0.24) / 0.72, 0, 1));
+        assemblyState.shadow = easeOutExpo(THREE.MathUtils.clamp((t - 0.20) / 0.76, 0, 1));
+        assemblyState.settled = THREE.MathUtils.clamp((t - 0.62) / (FALLBACK_ASSEMBLY_DURATION - 0.62), 0, 1);
+      }
     }
 
-    // Frame-rate-independent damping (0.6-1.2s ease-out)
+    if (assemblyState.settled > 0.01) {
+      idleElapsed += dt * assemblyState.settled;
+    }
+
+    // Frame-rate-independent damping (scrub-1 tracks hand closely while tab glow eases cleanly)
     const pointerLambda = 3.2;
-    const storyLambda = 3.2;
-    const glowLambda = 4.2;
+    const storyLambda = scrollDriven ? 14.0 : 3.2;
+    const biasLambda = 4.6;
+    const glowLambda = 5.0;
 
     pointerDamped.x = THREE.MathUtils.damp(pointerDamped.x, pointerTarget.x, pointerLambda, dt);
     pointerDamped.y = THREE.MathUtils.damp(pointerDamped.y, pointerTarget.y, pointerLambda, dt);
@@ -502,15 +606,16 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     storyCurrent.chevronSpread = THREE.MathUtils.damp(storyCurrent.chevronSpread, storyTarget.chevronSpread, storyLambda, dt);
     storyCurrent.dimFactor = THREE.MathUtils.damp(storyCurrent.dimFactor, storyTarget.dimFactor, storyLambda, dt);
     storyCurrent.tabGlowStrength = THREE.MathUtils.damp(storyCurrent.tabGlowStrength, storyTarget.tabGlowStrength, storyLambda, dt);
-    storyCurrent.biasX = THREE.MathUtils.damp(storyCurrent.biasX, storyTarget.biasX, storyLambda, dt);
-    storyCurrent.biasY = THREE.MathUtils.damp(storyCurrent.biasY, storyTarget.biasY, storyLambda, dt);
+    storyCurrent.scrollYaw = THREE.MathUtils.damp(storyCurrent.scrollYaw, storyTarget.scrollYaw, storyLambda, dt);
+    storyCurrent.scrollPitch = THREE.MathUtils.damp(storyCurrent.scrollPitch, storyTarget.scrollPitch, storyLambda, dt);
+    storyCurrent.biasX = THREE.MathUtils.damp(storyCurrent.biasX, storyTarget.biasX, biasLambda, dt);
+    storyCurrent.biasY = THREE.MathUtils.damp(storyCurrent.biasY, storyTarget.biasY, biasLambda, dt);
 
     stageGroup.position.set(storyCurrent.stageX, storyCurrent.stageY, 0);
     stageGroup.scale.setScalar(storyCurrent.stageScale);
 
-    // Gentle idle sway within ±15° + pointer lean + active-arm quadrant bias (no full spins)
-    const assemblySettled = Math.min(1, assemblyElapsed / ASSEMBLY_DURATION);
-    const idleWeight = easeOutQuart(assemblySettled);
+    // Gentle idle sway within ±15° + pointer lean + active-arm quadrant bias + scrubbed scroll arc
+    const idleWeight = assemblyState.settled;
     const swayY = Math.sin(idleElapsed * 0.42) * 0.12 * idleWeight;
     const swayX = Math.cos(idleElapsed * 0.31) * 0.04 * idleWeight;
     const swayZ = Math.sin(idleElapsed * 0.27) * 0.02 * idleWeight;
@@ -519,12 +624,12 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
     const pointerWeight = (currentPhase === 'hero' ? 1.0 : 0.45 * storyCurrent.dimFactor) * idleWeight;
     const leanX = THREE.MathUtils.clamp(
-      storyCurrent.biasX + pointerDamped.y * 0.09 * pointerWeight,
+      storyCurrent.biasX + storyCurrent.scrollPitch + pointerDamped.y * 0.09 * pointerWeight,
       -MAX_IDLE_SWAY_RAD,
       MAX_IDLE_SWAY_RAD
     );
     const leanY = THREE.MathUtils.clamp(
-      storyCurrent.biasY + pointerDamped.x * 0.11 * pointerWeight,
+      storyCurrent.biasY + storyCurrent.scrollYaw + pointerDamped.x * 0.11 * pointerWeight,
       -MAX_IDLE_SWAY_RAD,
       MAX_IDLE_SWAY_RAD
     );
@@ -538,34 +643,46 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
       armGlowCurrent[a] = THREE.MathUtils.damp(armGlowCurrent[a], targetGlow, glowLambda, dt);
     }
 
-    // 12-piece radial assembly (1.4s) + open spread + active-arm lighting
+    // Soft contact shadow directly beneath the Mark (tightens as pieces lock in, dims with stage)
+    const shadowSpreadFactor = THREE.MathUtils.clamp(1 - storyCurrent.bladeSpread * 1.15, 0.48, 1);
+    const shadowScale = (1.18 - 0.18 * assemblyState.shadow) * (1 + storyCurrent.chevronSpread * 0.35);
+    contactShadowMesh.position.set(leanGroup.position.x * 0.55, -1.42, -0.06);
+    contactShadowMesh.scale.set(shadowScale, shadowScale * 0.92, 1);
+    contactShadowMat.opacity = 0.82 * assemblyState.shadow * shadowSpreadFactor * d;
+
+    // 12-piece radial assembly driven by hero timeline + open spread + active-arm lighting
     const inactiveFactor = 1 - storyCurrent.tabGlowStrength * 0.42;
     for (let i = 0; i < pieces.length; i += 1) {
       const piece = pieces[i];
-      const localT = THREE.MathUtils.clamp((assemblyElapsed - piece.delay) / piece.duration, 0, 1);
-      const eased = easeOutQuart(localT);
-      const pieceAlpha = THREE.MathUtils.clamp(localT * 1.6, 0, 1);
+      const eased =
+        piece.type === 'chevron'
+          ? assemblyState.chevron
+          : piece.kind === 'upper'
+            ? assemblyState.upper
+            : assemblyState.lower;
+      const pieceAlpha = THREE.MathUtils.clamp(eased * 1.45, 0, 1);
 
       if (piece.type === 'chevron') {
         const radialOffset = piece.startOffset * (1 - eased) + storyCurrent.chevronSpread;
         piece.body.position.set(piece.axisX * radialOffset, piece.axisY * radialOffset, 0);
         piece.whiteMat.transparent = pieceAlpha < 0.999;
         piece.whiteMat.opacity = pieceAlpha;
-        piece.whiteMat.emissiveIntensity = 0.24 * inactiveFactor * d;
+        piece.whiteMat.emissiveIntensity = 0.3 * inactiveFactor * d;
       } else {
         const armGlow = armGlowCurrent[piece.armIndex] || 0;
         const radialOffset = piece.startOffset * (1 - eased) + storyCurrent.bladeSpread + armGlow * 0.09;
-        const forwardOffset = armGlow * 0.12;
+        const assemblyDepth = -0.24 * (1 - eased);
+        const forwardOffset = assemblyDepth + armGlow * 0.12;
 
         piece.body.position.set(piece.axisX * radialOffset, piece.axisY * radialOffset, forwardOffset);
 
         piece.whiteMat.transparent = pieceAlpha < 0.999;
         piece.whiteMat.opacity = pieceAlpha;
-        piece.whiteMat.emissiveIntensity = (0.24 * inactiveFactor + armGlow * 0.26) * d;
+        piece.whiteMat.emissiveIntensity = (0.3 * inactiveFactor + armGlow * 0.26) * d;
 
         piece.violetMat.transparent = pieceAlpha < 0.999;
         piece.violetMat.opacity = pieceAlpha;
-        piece.violetMat.emissiveIntensity = (0.22 * inactiveFactor + armGlow * 0.95) * d;
+        piece.violetMat.emissiveIntensity = (0.08 * inactiveFactor + armGlow * 0.95) * d;
 
         const targetHi = piece.baseHiOpacity * inactiveFactor + (1 - piece.baseHiOpacity * inactiveFactor) * 0.35 * armGlow;
         piece.highlightMat.opacity = THREE.MathUtils.clamp(targetHi, 0, 0.95) * pieceAlpha * d;
@@ -573,11 +690,12 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     }
 
     // Light scaling for smooth dimming
-    hemiLight.intensity = 0.95 * d;
-    keyLight.intensity = 1.05 * d;
-    rimLightPrimary.intensity = 1.8 * d;
-    rimLightSecondary.intensity = 1.1 * d;
-    scene.environmentIntensity = 0.55 * d;
+    hemiLight.intensity = 0.65 * d;
+    keyLight.intensity = 0.72 * d;
+    fillLight.intensity = 0.22 * d;
+    rimLightPrimary.intensity = 2.4 * d;
+    rimLightSecondary.intensity = 1.45 * d;
+    scene.environmentIntensity = 0.52 * d;
 
     const canvasOpacity = THREE.MathUtils.clamp(Math.min(1, d * 1.25), 0, 1);
     canvas.style.setProperty('--core-opacity', canvasOpacity.toFixed(4));
@@ -694,12 +812,36 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     pieces,
     chevrons,
     arms,
+    getStageMetrics: computeStageMetrics,
     setScrollDriven(active) {
       scrollDriven = Boolean(active);
       if (!scrollDriven) {
         currentPhase = 'hero';
         storyPaused = false;
         updateLayout();
+      }
+      syncRunning();
+    },
+    setStoryState(state) {
+      if (!state) return;
+      if (typeof state.phase === 'string') currentPhase = state.phase;
+      if (typeof state.stageX === 'number') storyTarget.stageX = state.stageX;
+      if (typeof state.stageY === 'number') storyTarget.stageY = state.stageY;
+      if (typeof state.stageScale === 'number') storyTarget.stageScale = state.stageScale;
+      if (typeof state.bladeSpread === 'number') storyTarget.bladeSpread = state.bladeSpread;
+      if (typeof state.chevronSpread === 'number') storyTarget.chevronSpread = state.chevronSpread;
+      if (typeof state.dimFactor === 'number') storyTarget.dimFactor = state.dimFactor;
+      if (typeof state.tabGlowStrength === 'number') storyTarget.tabGlowStrength = state.tabGlowStrength;
+      if (typeof state.scrollYaw === 'number') storyTarget.scrollYaw = state.scrollYaw;
+      if (typeof state.scrollPitch === 'number') storyTarget.scrollPitch = state.scrollPitch;
+
+      const bias = ARM_BIAS[activeTabIndex] || ARM_BIAS[0];
+      const biasWeight = isPhone ? 0 : THREE.MathUtils.clamp(storyTarget.tabGlowStrength, 0, 1);
+      storyTarget.biasX = bias.x * biasWeight;
+      storyTarget.biasY = bias.y * biasWeight;
+
+      if (storyTarget.dimFactor > 0.01) {
+        storyPaused = false;
       }
       syncRunning();
     },
@@ -715,11 +857,23 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     setActiveTab(tabKey) {
       if (Object.prototype.hasOwnProperty.call(TAB_INDEX, tabKey)) {
         activeTabIndex = TAB_INDEX[tabKey];
-        applyPhaseTarget(currentPhase);
+        const bias = ARM_BIAS[activeTabIndex] || ARM_BIAS[0];
+        const biasWeight = isPhone ? 0 : THREE.MathUtils.clamp(storyTarget.tabGlowStrength, 0, 1);
+        storyTarget.biasX = bias.x * biasWeight;
+        storyTarget.biasY = bias.y * biasWeight;
       }
     },
     getActiveTabIndex() {
       return activeTabIndex;
+    },
+    setAssemblyState(state) {
+      assemblyState.externalControlled = true;
+      if (!state) return;
+      if (typeof state.upper === 'number') assemblyState.upper = state.upper;
+      if (typeof state.lower === 'number') assemblyState.lower = state.lower;
+      if (typeof state.chevron === 'number') assemblyState.chevron = state.chevron;
+      if (typeof state.shadow === 'number') assemblyState.shadow = state.shadow;
+      if (typeof state.settled === 'number') assemblyState.settled = state.settled;
     },
     setPaused(paused) {
       externalPaused = Boolean(paused);
@@ -727,7 +881,11 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     },
   };
 
-  // Initialize: start pushed outward (t=0) and assemble in over 1.4s, or skip loop under reduced motion
+  if (window.__iyaalHeroAssembly) {
+    window.__iyaalScene.setAssemblyState(window.__iyaalHeroAssembly);
+  }
+
+  // Initialize: start pushed outward (t=0) so the hero timeline assembles cleanly, or skip loop under reduced motion
   updateLayout();
   if (!reducedMotion) {
     // Render frame 0 at initial outward positions so assembly is immediate and flash-free
@@ -744,6 +902,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
         piece.highlightMat.opacity = 0;
       }
     }
+    contactShadowMat.opacity = 0;
     canvas.style.setProperty('--core-opacity', '1');
     renderFrame();
     syncRunning();

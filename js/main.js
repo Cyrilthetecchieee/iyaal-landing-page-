@@ -75,29 +75,40 @@
       }
 
       /* =======================================================================
-         5.5 FEATURE CARD EDGE LIGHT & SUBTLE 3D TILT
+         5.5 QUIET DESKTOP CARD & BUTTON POINTER DETAILS
          ======================================================================= */
       if (!reducedMotion && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-        document.querySelectorAll('.bento-card').forEach(function (card) {
+        document.querySelectorAll('.bento-card, .resource-card, .pricing-card').forEach(function (card) {
           card.addEventListener('pointermove', function (event) {
             var rect = card.getBoundingClientRect();
             var x = Math.max(0, Math.min(event.clientX - rect.left, rect.width));
             var y = Math.max(0, Math.min(event.clientY - rect.top, rect.height));
-            var rotateX = ((y / rect.height) - 0.5) * -4;
-            var rotateY = ((x / rect.width) - 0.5) * 4;
-
             card.style.setProperty('--edge-x', x + 'px');
             card.style.setProperty('--edge-y', y + 'px');
-            card.style.transform = 'perspective(800px) rotateX(' + rotateX.toFixed(2) + 'deg) rotateY(' + rotateY.toFixed(2) + 'deg) translateY(-2px)';
           });
-
           card.addEventListener('pointerleave', function () {
             card.style.removeProperty('--edge-x');
             card.style.removeProperty('--edge-y');
-            card.style.transform = '';
+          });
+        });
+
+        document.querySelectorAll('.btn, .btn-lg-primary, .btn-lg-glass, .plan-cta, .modal-submit').forEach(function (button) {
+          button.addEventListener('pointermove', function (event) {
+            var rect = button.getBoundingClientRect();
+            var x = ((event.clientX - rect.left) / rect.width - 0.5) * 8;
+            var y = ((event.clientY - rect.top) / rect.height - 0.5) * 8;
+            x = Math.max(-4, Math.min(4, x));
+            y = Math.max(-4, Math.min(4, y));
+            button.style.setProperty('--pointer-x', x + 'px');
+            button.style.setProperty('--pointer-y', y + 'px');
+          });
+          button.addEventListener('pointerleave', function () {
+            button.style.removeProperty('--pointer-x');
+            button.style.removeProperty('--pointer-y');
           });
         });
       }
+
 
       /* =======================================================================
          6. INTERACTIVE WORKSPACE PREVIEW TABS
@@ -136,22 +147,28 @@
         }
       };
 
+      function applyWorkspaceTab(key) {
+        wsTabs.forEach(function (t) {
+          t.setAttribute('aria-selected', t.getAttribute('data-ws-tab') === key ? 'true' : 'false');
+        });
+        wsPanels.forEach(function (panel) {
+          panel.classList.toggle('active', panel.id === 'ws-panel-' + key);
+        });
+        var stats = wsTelemetry[key];
+        if (stats) {
+          if (wsMetricModel) wsMetricModel.textContent = stats.model;
+          if (wsMetricCost) wsMetricCost.textContent = stats.cost;
+          if (wsMetricContext) wsMetricContext.textContent = stats.context;
+          if (wsMetricGuard) wsMetricGuard.textContent = stats.guard;
+        }
+      }
+
+      window.__iyaalSetWorkspaceTab = applyWorkspaceTab;
+
       wsTabs.forEach(function (tab) {
         tab.addEventListener('click', function () {
           var key = tab.getAttribute('data-ws-tab');
-          wsTabs.forEach(function (t) {
-            t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
-          });
-          wsPanels.forEach(function (panel) {
-            panel.classList.toggle('active', panel.id === 'ws-panel-' + key);
-          });
-          var stats = wsTelemetry[key];
-          if (stats) {
-            if (wsMetricModel) wsMetricModel.textContent = stats.model;
-            if (wsMetricCost) wsMetricCost.textContent = stats.cost;
-            if (wsMetricContext) wsMetricContext.textContent = stats.context;
-            if (wsMetricGuard) wsMetricGuard.textContent = stats.guard;
-          }
+          if (key) applyWorkspaceTab(key);
         });
       });
 

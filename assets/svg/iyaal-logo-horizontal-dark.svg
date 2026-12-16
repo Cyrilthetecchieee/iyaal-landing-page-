@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 260" width="760" height="260" fill="none">
+  
+  <g transform="translate(20, 15)">
+    
+    <g id="cardinal-chevrons" fill="#F4F3F8">
+      <polygon points="115,2 88,29 100,41 115,26 130,41 142,29"/>
+      <polygon points="115,2 88,29 100,41 115,26 130,41 142,29" transform="rotate(90 115 115)"/>
+      <polygon points="115,2 88,29 100,41 115,26 130,41 142,29" transform="rotate(180 115 115)"/>
+      <polygon points="115,2 88,29 100,41 115,26 130,41 142,29" transform="rotate(270 115 115)"/>
+    </g>
+    
+    <g id="diagonal-blades">
+      <g id="arm-ne">
+      <!-- Upper Blade -->
+      <polygon points="142,74 142,42 166,18 166,50" fill="#F4F3F8"/>
+      <polygon points="118,98 118,66 142,42 142,74" fill="#8A5CF3"/>
+      <polygon points="118,98 118,66 142,74" fill="#B9A0FA" opacity="0.65"/>
+      <!-- Lower Blade -->
+      <polygon points="156,88 188,88 212,64 180,64" fill="#F4F3F8"/>
+      <polygon points="132,112 164,112 188,88 156,88" fill="#8A5CF3"/>
+      <polygon points="132,112 156,88 164,112" fill="#B9A0FA" opacity="0.45"/>
+    </g>
+      <g id="arm-se" transform="rotate(90 115 115)">
+      <!-- Upper Blade -->
+      <polygon points="142,74 142,42 166,18 166,50" fill="#F4F3F8"/>
+      <polygon points="118,98 118,66 142,42 142,74" fill="#8A5CF3"/>
+      <polygon points="118,98 118,66 142,74" fill="#B9A0FA" opacity="0.65"/>
+      <!-- Lower Blade -->
+      <polygon points="156,88 188,88 212,64 180,64" fill="#F4F3F8"/>
+      <polygon points="132,112 164,112 188,88 156,88" fill="#8A5CF3"/>
+      <polygon points="132,112 156,88 164,112" fill="#B9A0FA" opacity="0.45"/>
+    </g>
+      <g id="arm-sw" transform="rotate(180 115 115)">
+      <!-- Upper Blade -->
+      <polygon points="142,74 142,42 166,18 166,50" fill="#F4F3F8"/>
+      <polygon points="118,98 118,66 142,42 142,74" fill="#8A5CF3"/>
+      <polygon points="118,98 118,66 142,74" fill="#B9A0FA" opacity="0.65"/>
+      <!-- Lower Blade -->
+      <polygon points="156,88 188,88 212,64 180,64" fill="#F4F3F8"/>
+      <polygon points="132,112 164,112 188,88 156,88" fill="#8A5CF3"/>
+      <polygon points="132,112 156,88 164,112" fill="#B9A0FA" opacity="0.45"/>
+    </g>
+      <g id="arm-nw" transform="rotate(270 115 115)">
+      <!-- Upper Blade -->
+      <polygon points="142,74 142,42 166,18 166,50" fill="#F4F3F8"/>
+      <polygon points="118,98 118,66 142,42 142,74" fill="#8A5CF3"/>
+      <polygon points="118,98 118,66 142,74" fill="#B9A0FA" opacity="0.65"/>
+      <!-- Lower Blade -->
+      <polygon points="156,88 188,88 212,64 180,64" fill="#F4F3F8"/>
+      <polygon points="132,112 164,112 188,88 156,88" fill="#8A5CF3"/>
+      <polygon points="132,112 156,88 164,112" fill="#B9A0FA" opacity="0.45"/>
+    </g>
+    </g>
+    
+  </g>
+  <text x="285" y="168" fill="#F4F3F8" font-family="'Lato', 'Google Sans', 'DejaVu Sans', sans-serif" font-weight="800" font-size="112" letter-spacing="18">IYAAL</text>
+</svg>

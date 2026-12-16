@@ -1,0 +1,10 @@
+/* IYAAL Brand Color Tokens */
+:root {
+  --iyaal-purple-primary: #8A5CF3;
+  --iyaal-purple-hover: #7C3AED;
+  --iyaal-purple-light: #B9A0FA;
+  --iyaal-white-off: #F4F3F8;
+  --iyaal-dark-bg: #141417;
+  --iyaal-dark-surface: #18181B;
+  --iyaal-light-bg: #FAFAFC;
+}
